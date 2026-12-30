@@ -1,0 +1,29 @@
+name: 测试
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_call:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 型别检查, run: npm run check }
+          - { name: Cloudflare 版后端, run: npm run build && npm run test:d1 }
+          - { name: Node 版后端, run: npm run build && npm run test:mysql }
+          - { name: 浏览器, run: npm run build && npm run test:e2e }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: ${{ matrix.run }}
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with: { name: "截图-${{ strategy.job-index }}", path: test-results, if-no-files-found: ignore, retention-days: 7 }

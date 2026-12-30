@@ -1,0 +1,6 @@
+{
+  // 后端、共用、Node 伺服器、脚本与后端测试。画面在 src/tsconfig.json，浏览器测试与用到浏览器功能的 theme 测试在 test/e2e/tsconfig.json
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "lib": ["esnext"], "types": ["node", "@cloudflare/workers-types"] },
+  "include": ["worker", "shared", "server", "scripts", "test", "vite.config.ts"], "exclude": ["test/e2e", "test/theme.test.ts"]
+}

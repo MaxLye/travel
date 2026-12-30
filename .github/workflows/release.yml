@@ -1,0 +1,38 @@
+# 推上 v 开头的 tag 时执行：建好 Docker 映像、真的架起来试一次，再放到 GitHub Releases
+name: 发布
+on:
+  push: { tags: ["v*"] }
+permissions: { contents: read }
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+  image:
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, os: ubuntu-24.04 }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: tag 要跟 package.json 的版本一样
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - run: docker build -t easy-travel:latest -t "easy-travel:${GITHUB_REF_NAME#v}" .
+      - run: test/docker.sh easy-travel:latest
+      - run: docker save easy-travel:latest "easy-travel:${GITHUB_REF_NAME#v}" | gzip -9 > "easy-travel-${{ matrix.arch }}.tar.gz"
+      - uses: actions/upload-artifact@v7
+        with: { name: "image-${{ matrix.arch }}", path: "easy-travel-${{ matrix.arch }}.tar.gz", compression-level: 0, retention-days: 1 }
+  release:
+    needs: [test, image]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: out, merge-multiple: true }
+      - run: |
+          cp docker-compose.yml out/; cp .env.example out/env.example
+          (cd out && sha256sum * > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" out/* --title "同行账 Easy Travel ${GITHUB_REF_NAME#v}" --notes-file .github/release.md --generate-notes
+        env: { GH_TOKEN: "${{ github.token }}" }

@@ -1,0 +1,68 @@
+{
+  "name": "easy-travel",
+  "version": "1.0.0",
+  "description": "Bill splitting for people who travel together. Self-hosted, with chat, maps and offline support. 一起旅行的分账网站，可以自己架设。",
+  "license": "AGPL-3.0-or-later",
+  "homepage": "https://ahlye.com/travel/open-source/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MaxLye/travel.git"
+  },
+  "bugs": "https://github.com/MaxLye/travel/issues",
+  "funding": "https://paypal.ahlye.com/",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --import tsx server/main.ts",
+    "admin": "node --env-file-if-exists=.env --import tsx scripts/admin.ts",
+    "reset-password": "node --env-file-if-exists=.env --import tsx scripts/reset-password.ts",
+    "backup": "node --env-file-if-exists=.env --import tsx server/backup.ts",
+    "dev": "node --env-file-if-exists=.env --import tsx server/watch.ts",
+    "dev:ui": "vite",
+    "dev:cloudflare": "vite build && wrangler d1 migrations apply DB --local && wrangler dev",
+    "build": "vite build",
+    "guide": "node --import tsx guide/build.ts",
+    "check": "tsc -p tsconfig.json && tsc -p src/tsconfig.sw.json && tsc -p test/e2e/tsconfig.json && vue-tsc -p src/tsconfig.json",
+    "test": "npm run check && npm run build && npm run test:d1 && npm run test:mysql && npm run test:e2e",
+    "test:d1": "node --import tsx --test --test-force-exit --test-reporter=spec test/app.test.ts test/security.test.ts test/access.test.ts test/keep.test.ts test/people.test.ts test/places.test.ts test/spots.test.ts test/avatar.test.ts test/circles.test.ts test/admin.test.ts test/trip.test.ts test/config.test.ts test/push.test.ts test/theme.test.ts test/i18n.test.ts test/mention.test.ts test/sync.test.ts test/sw.test.ts test/backup-d1.test.ts test/deploy.test.ts test/ui.test.ts",
+    "test:mysql": "test/with-mysql.sh 'DB_CONFIG=$(mkdb app_test) DB_CONFIG_BACKUP=$(mkdb backup_test) DB_CONFIG_SECURITY=$(mkdb security_test) DB_CONFIG_ACCESS=$(mkdb access_test) DB_CONFIG_KEEP=$(mkdb keep_test) DB_CONFIG_PEOPLE=$(mkdb people_test) DB_CONFIG_PLACES=$(mkdb places_test) DB_CONFIG_SPOTS=$(mkdb spots_test) DB_CONFIG_AVATAR=$(mkdb avatar_test) DB_CONFIG_CIRCLES=$(mkdb circles_test) DB_CONFIG_ADMIN=$(mkdb admin_test) DB_CONFIG_TRIP=$(mkdb trip_test) DB_CONFIG_CONFIG=$(mkdb config_test) BACKEND=mysql node --import tsx --test --test-force-exit --test-reporter=spec test/app.test.ts test/security.test.ts test/access.test.ts test/keep.test.ts test/people.test.ts test/places.test.ts test/spots.test.ts test/avatar.test.ts test/circles.test.ts test/admin.test.ts test/trip.test.ts test/config.test.ts test/backup-mysql.test.ts'",
+    "test:e2e": "node --import tsx test/e2e/run.ts d1 test-results",
+    "deploy": "npm run build && node --env-file-if-exists=.env --import tsx scripts/deploy.ts",
+    "cf": "node --env-file-if-exists=.env --import tsx scripts/cf-run.ts",
+    "cf:check": "node --env-file-if-exists=.env --import tsx scripts/cf-check.ts",
+    "cf:admin": "node --env-file-if-exists=.env --import tsx scripts/admin.ts",
+    "cf:reset-password": "node --env-file-if-exists=.env --import tsx scripts/reset-password.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@jsquash/webp": "^1.5.0",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
+    "hono": "^5.0.5",
+    "leaflet": "^1.9.4",
+    "mysql2": "^3.27.0",
+    "pinia": "^4.1.1",
+    "qrcode": "^1.5.4",
+    "tsx": "^4.23.16",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.6",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^22.20.8",
+    "@types/qrcode": "^1.5.6",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "http_ece": "^1.2.3",
+    "playwright-core": "^1.66.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "vue-tsc": "^3.4.4",
+    "wrangler": "^4.177.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

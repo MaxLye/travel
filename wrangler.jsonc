@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "easy-travel",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "dist", "binding": "ASSETS", "not_found_handling": "none", "run_worker_first": ["/api/*"] },
+  // database_id 由 scripts/deploy.ts 在部署时填入
+  "d1_databases": [{ "binding": "DB", "database_name": "easy-travel", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "easy-travel" }],
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+  "triggers": { "crons": ["0 20 * * *"] }, // 每天备份、清掉过期的图片：20:00 UTC 是马来西亚凌晨 4 点，可以改成自己那边的半夜
+  "observability": { "enabled": true }
+}

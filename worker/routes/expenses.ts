@@ -1,0 +1,143 @@
+import { Hono } from 'hono';
+import { decimals } from '../../shared/calc.ts';
+import { confirmBy, frozen, mayEdit, readExpense, rights, snap } from '../../shared/expense.ts';
+import { ints, limit, need, newId, now, quota, rows, str, token, type Raw } from '../util.ts';
+import { access, activeIds, bytes, changed, log, num, sendFile, type Access } from '../common.ts';
+import { push } from '../push.ts';
+import { EXP_COLS, loadView } from '../view.ts';
+import { webpSize } from '../webp.ts';
+import type { Expense, ExpenseCore } from '../../shared/types.ts';
+import type { AppEnv, Body, Ctx, Db } from '../types.ts';
+
+export const expenses = new Hono<AppEnv>();
+
+async function loadExpense(db: Db, gid: number, id: number): Promise<Expense> {
+  const [[e], users, photos] = rows(await db.batch([
+    db.q<Omit<Expense, 'users' | 'weights' | 'photos'>>(`SELECT ${EXP_COLS} FROM expenses WHERE id=? AND group_id=? AND deleted_at IS NULL`, id, gid),
+    db.q<{ user_id: number; weight: number }>('SELECT user_id,weight FROM expense_users WHERE expense_id=? ORDER BY user_id', id),
+    db.q<{ id: number }>('SELECT id FROM photos WHERE expense_id=? ORDER BY id', id)]));
+  need(e, 404, '这笔账目不存在或已被删除');
+  return Object.assign(e, { users: users.map(r => r.user_id), weights: users.map(r => r.weight), photos: photos.map(r => r.id) });
+}
+// 这里的 access 都放行，锁团后能不能动由 unlocked 与 confirmBy 决定；锁团前就送到的，重送时也要认得
+const enter = (c: Ctx) => access(c, num(c, 'gid'), true), unlocked = (a: Access, e: Pick<ExpenseCore, 'kind'>) => { const no = frozen(a.g, e.kind, a.owner); need(!no, 403, no); };
+const addUsers = (db: Db, id: number | Raw, e: ExpenseCore) => db.q(`INSERT INTO expense_users(expense_id,user_id,weight) VALUES${e.users.map((u, i) => `(${(id as Raw).sql || ints([id as number])},${ints([u, e.weights[i]])})`).join(',')}`);
+
+async function readBody(db: Db, b: Body, a: Access, uid: number, old?: ExpenseCore) {
+  const wards = new Set((await db.all<{ user_id: number }>('SELECT m.user_id FROM members m JOIN users u ON u.id=m.user_id WHERE m.group_id=? AND u.is_ward=1', a.g.id)).map(r => r.user_id));
+  return readExpense(b, { base: a.g.base, rates: a.g.rates, active: await activeIds(db, a.g.id), wards, uid, canExp: a.canExp, old });
+}
+const money = (e: ExpenseCore) => (e.amount / 10 ** decimals(e.currency)).toLocaleString('en-US') + ' ' + e.currency;
+async function notifyExpense(c: Ctx, a: Access, verb: string, e: ExpenseCore, before?: ExpenseCore) {
+  const { db, user: me } = c.var, ms = new Map((await db.all<{ user_id: number; guardian_id: number | null; status: string; notify_expense: number }>('SELECT user_id,guardian_id,status,notify_expense FROM members WHERE group_id=?', a.g.id)).map(m => [m.user_id, m]));
+  const guard = (u: number) => ms.get(u)?.guardian_id || u; // 代管成员的通知给监护人
+  const to = [...new Set([e.payer_id, ...e.users, ...(before ? [before.payer_id, ...before.users] : [])].map(guard))]
+    .filter(u => u !== me.id && ms.get(u)?.status === 'active' && ms.get(u)!.notify_expense);
+  const d = e.amount && money(e), own = e.kind === 'transfer';
+  push(c, to, (t, nick) => ({ title: a.g.name, body: t(verb, { name: nick(me.id, me.name), title: own ? t('还款') : e.title, amount: d || t('待补金额') }), url: `/g/${a.g.id}/${e.kind === 'transfer' ? 'settle' : 'expenses'}`, tag: `e:${a.g.id}:${now()}` }), [me.id]);
+}
+
+// 等确认的还款，只通知要处理的那一个人
+async function tellOne(c: Ctx, a: Access, uid: number, verb: string, e: ExpenseCore) {
+  const me = c.var.user, m = await c.var.db.get<{ n: number }>("SELECT notify_expense n FROM members WHERE group_id=? AND user_id=? AND status='active'", a.g.id, uid);
+  if (m?.n) push(c, [uid], (t, nick) => ({ title: a.g.name, body: t(verb, { name: nick(me.id, me.name), amount: money(e) }), url: `/g/${a.g.id}/settle`, tag: `e:${a.g.id}:${now()}` }), [me.id]);
+}
+// 新的一笔要等谁确认（null 就是直接算数）。同样两个人还有一笔没确认时不能再登记，不然同一笔钱会算两次
+async function waitFor(c: Ctx, a: Access, e: ExpenseCore): Promise<number | null> {
+  if (e.kind !== 'transfer') { unlocked(a, e); return null; }
+  const { db, user } = c.var; need(!await db.get('SELECT 1 FROM expenses e JOIN expense_users u ON u.expense_id=e.id WHERE e.group_id=? AND e.deleted_at IS NULL AND e.confirm_by IS NOT NULL AND e.payer_id=? AND u.user_id=?', a.g.id, e.payer_id, e.users[0]), 400, '这两个人之间有一笔还款还在等确认，请先处理那一笔');
+  if (!a.g.locked_at) return null;
+  return confirmBy(await loadView(c, a), e, { id: user.id, owner: a.owner }); // 已经不在团里的人，readExpense 就会挡下来
+}
+
+expenses.post('/groups/:gid/expenses', async c => {
+  const { user, body, db } = c.var, a = await enter(c), key = str(body.client_key, 64, 'client_key');
+  const dup = await db.get<{ id: number; confirm_by: number | null }>('SELECT id,confirm_by FROM expenses WHERE created_by=? AND client_key=?', user.id, key); // 网络不稳重送时不会重复入账
+  if (dup) return c.json({ id: dup.id, dup: true, ...(dup.confirm_by && { confirm_by: dup.confirm_by }) });
+  const e = await readBody(db, body, a, user.id), t = now(), id = newId('expenses'), by = await waitFor(c, a, e);
+  const [r] = await db.batch([
+    db.q('INSERT INTO expenses(group_id,kind,title,place,date,amount,currency,payer_id,note,split,time,created_by,created_at,updated_at,client_key,confirm_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+      a.g.id, e.kind, e.title, e.place, e.date, e.amount, e.currency, e.payer_id, e.note, e.split, e.time, user.id, t, t, key, by),
+    addUsers(db, id, e), log(db, a.g.id, user.id, by ? 'expense.ask' : 'expense.create', id, { after: snap(e), ...(by && { confirm_by: by }) })]);
+  await changed(c, a.g.id);
+  if (by) await tellOne(c, a, by, by === e.payer_id ? '{name} 记录收到你还的 {amount}，比该还的多，请你确认' : '{name} 说已经还给你 {amount}，收到了请确认', e); else await notifyExpense(c, a, '{name} 新增了「{title}」{amount}', e);
+  return c.json({ id: r.meta.last_row_id, ...(by && { confirm_by: by }) });
+});
+expenses.put('/groups/:gid/expenses/:eid', async c => {
+  const { user, body, db } = c.var, a = await enter(c), old = await loadExpense(db, a.g.id, num(c, 'eid'));
+  need(mayEdit(a.canExp, old, user.id), 403, '你没有权限修改这笔账目'); need(!old.confirm_by, 400, '还在等确认的还款不能修改，请撤回后重新提交'); unlocked(a, old);
+  need(body.version === old.version, 409, '这笔账目刚被别人改过，请重新打开再修改');
+  const e = await readBody(db, body, a, user.id, old), before = snap(old), after = snap(e);
+  if (JSON.stringify(before) === JSON.stringify(after)) return c.json({ ok: true });
+  await db.batch([
+    db.q('UPDATE expenses SET title=?,place=?,date=?,amount=?,currency=?,payer_id=?,note=?,split=?,time=?,version=version+1,updated_at=? WHERE id=?', e.title, e.place, e.date, e.amount, e.currency, e.payer_id, e.note, e.split, e.time, now(), old.id),
+    db.q('DELETE FROM expense_users WHERE expense_id=?', old.id), addUsers(db, old.id, e),
+    log(db, a.g.id, user.id, 'expense.update', old.id, { before, after })]);
+  await changed(c, a.g.id); await notifyExpense(c, a, '{name} 修改了「{title}」{amount}', e, old);
+  return c.json({ ok: true });
+});
+expenses.delete('/groups/:gid/expenses/:eid', async c => {
+  const { user, db } = c.var, a = await enter(c), old = await loadExpense(db, a.g.id, num(c, 'eid'));
+  if (old.confirm_by) { // 撤回：还没确认的，提交的人或团主可以收回
+    need(old.created_by === user.id || a.owner, 403, '只有提交的人可以撤回'); await drop(c, a, old, 'expense.withdraw'); return c.json({ ok: true });
+  }
+  need(mayEdit(a.canExp, old, user.id), 403, '你没有权限删除这笔账目'); unlocked(a, old);
+  const v = c.req.query('version'); need(v === undefined || Number(v) === old.version, 409, '这笔账目刚被别人改过，请重新打开再修改'); // 离线时删的，补送前可能被别人改过
+  await db.batch([db.q('UPDATE expenses SET deleted_at=? WHERE id=?', now(), old.id), log(db, a.g.id, user.id, 'expense.delete', old.id, { before: snap(old) })]);
+  await changed(c, a.g.id); await notifyExpense(c, a, '{name} 删除了「{title}」{amount}', old);
+  return c.json({ ok: true });
+});
+
+const drop = async (c: Ctx, a: Access, e: Expense, action: string) => { const { db, user } = c.var; await db.batch([db.q('UPDATE expenses SET deleted_at=?,confirm_by=NULL WHERE id=?', now(), e.id), log(db, a.g.id, user.id, action, e.id, { before: snap(e) })]); await changed(c, a.g.id); };
+// 对方确认（on）或退回。确认后才算进结算
+expenses.put('/groups/:gid/expenses/:eid/confirm', async c => {
+  const { user, body, db } = c.var, a = await enter(c), e = await loadExpense(db, a.g.id, num(c, 'eid')), on = body.on === true;
+  if (!e.confirm_by) { need(on, 409, '这笔还款已经确认了'); return c.json({ ok: true }); }
+  need(e.confirm_by === user.id, 403, '这笔还款要由对方确认');
+  if (!on) { await drop(c, a, e, 'expense.refuse'); await tellOne(c, a, e.created_by, '{name} 没有确认 {amount} 的还款，请跟对方核对', e); return c.json({ ok: true }); }
+  await db.batch([db.q('UPDATE expenses SET confirm_by=NULL,version=version+1,updated_at=? WHERE id=?', now(), e.id), log(db, a.g.id, user.id, 'expense.confirm', e.id, { after: snap(e) })]);
+  await changed(c, a.g.id); await tellOne(c, a, e.created_by, '{name} 确认了 {amount} 的还款', e); return c.json({ ok: true });
+});
+
+// ---------- 收据照片 ----------
+const MAX_PHOTOS = 10, P = '/groups/:gid/expenses/:eid/photos';
+const photoIds = async (db: Db, eid: number) => (await db.all<{ id: number }>('SELECT id FROM photos WHERE expense_id=? ORDER BY id', eid)).map(r => r.id);
+const photoType = (file: string) => file.endsWith('.webp') ? 'image/webp' : 'image/jpeg'; // 以前的收据是 JPEG
+const photoLabel = (e: ExpenseCore) => ({ kind: e.kind, title: e.title, payer_id: e.payer_id, users: e.users });
+expenses.post(P, async c => {
+  const { user, db } = c.var, body = bytes(c), a = await enter(c), e = await loadExpense(db, a.g.id, num(c, 'eid'));
+  const can = rights(a.g, { id: user.id, owner: a.owner, can_expenses: a.canExp }, e); need(can.photo || mayEdit(a.canExp, e, user.id), 403, '你没有权限在这笔账目加照片');
+  const key = str(c.req.query('key'), 64, 'key', false) || null;
+  if (key && await db.get('SELECT id FROM photos WHERE uploader_id=? AND client_key=?', user.id, key)) return c.json({ photos: await photoIds(db, e.id) }); if (!can.photo) unlocked(a, e);
+  // 新版一律送 WebP；JPEG 是还没更新的画面，或更新前就在离线待送清单里的
+  const size = webpSize(body), jpg = body.length > 100 && body[0] === 0xff && body[1] === 0xd8 && body[2] === 0xff;
+  need(jpg || size && Math.max(size.w, size.h) <= 4096, 400, '照片格式不正确');
+  need(e.photos.length < MAX_PHOTOS, 400, '每笔账目最多 {n} 张照片', { n: MAX_PHOTOS });
+  await limit(c, 'photo:' + user.id, 60, 6e5); await quota(c, body.length);
+  const file = token() + (jpg ? '.jpg' : '.webp'), entry = JSON.stringify({ after: photoLabel(e) });
+  await c.env.FILES.put('photos/' + file, body, { httpMetadata: { contentType: photoType(file) } });
+  try {
+    await db.batch([
+      db.q('INSERT INTO photos(expense_id,uploader_id,file,at,client_key) VALUES(?,?,?,?,?)', e.id, user.id, file, now(), key),
+      db.q("INSERT INTO activity(group_id,actor_id,action,entity_id,data,at) VALUES(?,?,'expense.photo_add',?,json_set(?,'$.photo_id',?),?)", a.g.id, user.id, e.id, entry, newId('photos'), now())]);
+  } catch (x) { await c.env.FILES.delete('photos/' + file); throw x; }
+  await changed(c, a.g.id);
+  return c.json({ photos: await photoIds(db, e.id) });
+});
+expenses.delete(P + '/:mid', async c => {
+  const { user, db } = c.var, a = await enter(c), e = await loadExpense(db, a.g.id, num(c, 'eid'));
+  if (!e.confirm_by || !rights(a.g, { id: user.id, owner: a.owner, can_expenses: a.canExp }, e).photo) { need(mayEdit(a.canExp, e, user.id), 403, '你没有权限移除这张照片'); unlocked(a, e); }
+  const ph = await db.get<{ id: number; file: string }>('SELECT * FROM photos WHERE id=? AND expense_id=?', num(c, 'mid'), e.id);
+  need(ph, 404, '这张照片已经被移除');
+  await db.batch([
+    db.q('DELETE FROM photos WHERE id=?', ph.id), db.q('INSERT INTO trash(file,at) VALUES(?,?)', 'photos/' + ph.file, now()),
+    log(db, a.g.id, user.id, 'expense.photo_remove', e.id, { photo_id: ph.id, before: photoLabel(e) })]);
+  await changed(c, a.g.id);
+  return c.json({ photos: await photoIds(db, e.id) });
+});
+expenses.get(P + '/:mid', async c => {
+  const { db } = c.var, a = await access(c, num(c, 'gid'));
+  const ph = await db.get<{ file: string }>('SELECT p.file FROM photos p JOIN expenses e ON e.id=p.expense_id WHERE p.id=? AND e.id=? AND e.group_id=? AND e.deleted_at IS NULL', num(c, 'mid'), num(c, 'eid'), a.g.id);
+  need(ph, 404, '找不到照片');
+  return sendFile(c, 'photos/' + ph.file, photoType(ph.file));
+});

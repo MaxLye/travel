@@ -1,0 +1,30 @@
+# 不用 Docker 时的 systemd 服务。把 /opt/easy-travel 换成你放的位置，复制到 /etc/systemd/system/ 后执行：
+#   sudo useradd --system --home-dir /var/lib/easy-travel easy-travel
+#   sudo chown root:easy-travel /opt/easy-travel/.env && sudo chmod 640 /opt/easy-travel/.env
+#   sudo systemctl daemon-reload && sudo systemctl enable --now easy-travel
+[Unit]
+Description=Easy Travel expense sharing
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+User=easy-travel
+Group=easy-travel
+WorkingDirectory=/opt/easy-travel
+EnvironmentFile=/opt/easy-travel/.env
+Environment=NODE_ENV=production
+# 照片等档案和每日备份放在 /var/lib/easy-travel
+StateDirectory=easy-travel
+StateDirectoryMode=0700
+Environment=DATA_DIR=/var/lib/easy-travel/data BACKUP_DIR=/var/lib/easy-travel/backups
+ExecStart=/usr/bin/node --import tsx server/main.ts
+Restart=always
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

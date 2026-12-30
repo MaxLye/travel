@@ -1,0 +1,9 @@
+{
+  // 只检查型别，不产生档案：画面由 Vite 转换，Cloudflare 版后端由 wrangler，Node 版直接执行，测试由 tsx
+  "compilerOptions": {
+    "target": "esnext", "module": "esnext", "moduleResolution": "bundler",
+    "strict": true, "noEmit": true, "skipLibCheck": true,
+    "allowImportingTsExtensions": true, "verbatimModuleSyntax": true, "erasableSyntaxOnly": true, "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true, "resolveJsonModule": true
+  }
+}
