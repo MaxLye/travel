@@ -22,7 +22,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .list>*{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;text-align:left;text-decoration:none;color:inherit;min-height:60px}
 .list>*+*{border-top:1px solid var(--line)}.list>a:hover,.list>button:hover{background:var(--soft)}
 .list .acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:50%}
-/* 代管成员接在监护人下面：线从监护人的头像往下，转弯指到代管成员的头像 */
+/* Managed members come after their guardian: a line goes down from the guardian's avatar and turns towards theirs */
 .list>.boss,.list>.kid{position:relative}.list>.kid{padding-left:60px;border-top:0}
 .boss::after,.kid::before,.kid:not(.last)::after{content:"";position:absolute;left:33px;border:0 solid var(--wire);border-left-width:2px;pointer-events:none}
 .boss::after{top:calc(50% + 22px);bottom:0}.kid::before{top:0;height:50%;width:21px;border-bottom-width:2px;border-bottom-left-radius:10px}.kid:not(.last)::after{top:0;bottom:0}
@@ -35,20 +35,20 @@ button.av{cursor:zoom-in}.bigface{width:88px;height:88px;font-size:1.75rem;justi
 label.f{display:grid;grid-template-columns:minmax(0,1fr);align-content:end;gap:4px;font-size:.875rem;font-weight:600;min-width:0}
 input:not([type=checkbox],[type=radio]),select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;font-weight:400}
 textarea{resize:vertical}
-/* iPhone 会把日期栏的内距加在宽度外面（盖到旁边那一栏）、文字置中，下拉选单也不理 min-height：日期栏不用原生外观，下拉选单写死高度，两边才一样宽、一样高 */
+/* iPhone adds the padding of date fields to their width (covering the next column), centres the text and ignores min-height on selects: turn off the native look for dates and fix the height of selects, so both have the same width and height */
 input[type=date]{appearance:none;min-width:0}input::-webkit-date-and-time-value{text-align:start}select{height:46px}
 input:is([type=checkbox],[type=radio]){width:20px;height:20px;accent-color:var(--pri);flex:none;margin:0}
 .check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .empty{text-align:center;padding:40px 16px;color:var(--mute)}
-/* 版面 */
+/* Layout */
 .side{display:none}
 main.main{max-width:860px;margin:0 auto;padding:0 16px calc(148px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;gap:4px;min-height:60px;padding-top:env(safe-area-inset-top);margin:0 -8px 8px;position:sticky;top:0;background:var(--bg);z-index:5}
-.top .grow{padding-left:8px}.top h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .grow{padding-left:8px}@media(max-width:359.98px){.top .btn>span{display:none}.top .btn{min-width:44px;padding-inline:10px}}.top h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tabs{position:fixed;inset:auto 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
 .tabs a{flex:1;display:grid;justify-items:center;gap:1px;padding:8px 0 6px;font-size:.75rem;color:var(--mute);text-decoration:none;position:relative}
 .tabs a.on{color:var(--pri);font-weight:700}.tabs .badge{position:absolute;top:3px;left:calc(50% + 6px)}
-/* 手机底部：目前所在的那个用主题色底块标出来。只换字色的话，深色模式几乎看不出差别 */
+/* Bottom bar on phones: the current one gets a background in the theme colour. Changing only the text colour is almost invisible in dark mode */
 @media(max-width:899.98px){.tabs a{padding:5px 0 4px}.tabs .i{box-sizing:content-box;padding:3px 14px;border-radius:14px}.tabs a.on{color:var(--ink)}.tabs a.on .i{background:var(--pri);color:var(--on-pri)}}
 .fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));box-shadow:0 4px 14px #0003;border-radius:99px;min-height:52px;z-index:5}
 @media(min-width:900px){
@@ -58,13 +58,13 @@ main.main{max-width:860px;margin:0 auto;padding:0 16px calc(148px + env(safe-are
  .side .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
  .side .cap{padding:0 12px 4px;font-size:.8125rem;color:var(--mute)}
  main.main{width:100%;padding:0 32px 48px}.top{min-height:76px}.back{display:none}
- /* 团名和分页列固定在上面，只有内容会滚动；scroll-padding 让跳到的内容不会被它们盖住 */
+ /* The trip name and tabs stay at the top and only the content scrolls; scroll-padding keeps them from covering what we jump to */
  html{scroll-padding-top:148px}.top:has(+.tabs){margin-bottom:0}
  .tabs{position:sticky;inset:76px auto auto;background:var(--bg);z-index:5;border:0;border-bottom:1px solid var(--line);margin-bottom:20px;gap:4px}
  .tabs a{flex:none;display:flex;gap:7px;align-items:center;padding:10px 14px;font-size:1rem;border-bottom:3px solid transparent}.tabs a.on{border-color:var(--pri)}.tabs .badge{position:static}
  .fab{position:static;z-index:auto;justify-self:start;box-shadow:none;min-height:44px;border-radius:10px}
 }
-/* 账目 */
+/* Expenses */
 .sum{background:var(--pri);color:var(--on-pri);border-radius:14px;padding:18px;display:grid;gap:12px}
 .sum .big{font-size:2.125rem;font-weight:750;line-height:1.15}.sum .row{gap:10px 28px}.sum .small{opacity:.88}
 .day{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:0 4px 6px}
@@ -77,7 +77,7 @@ main.main{max-width:860px;margin:0 auto;padding:0 16px calc(148px + env(safe-are
 .people button[aria-pressed=true]{border-color:var(--pri);background:var(--soft);font-weight:650}.people .small{font-weight:400}:lang(en) .people .small{font-size:.75rem}.people button .i{margin-left:auto;width:18px;height:18px;color:var(--pri);visibility:hidden}.people button[aria-pressed=true] .i{visibility:visible}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9375rem}th,td{padding:10px 8px;text-align:right;border-top:1px solid var(--line)}th{font-size:.8125rem;color:var(--mute);font-weight:600;border:0;white-space:nowrap}th:first-child,td:first-child{text-align:left;min-width:84px}
 .sw{display:flex;flex-wrap:wrap;gap:12px}.sw button,.sw label{display:grid;justify-items:center;gap:4px;font-size:.8125rem;width:56px;cursor:pointer;position:relative}.sw i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff}.sw i .i{visibility:hidden}.sw .on i{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}.sw .on .i{visibility:visible}.sw label i{background:conic-gradient(#d33,#db3,#3a5,#3ad,#53c,#d3a,#d33)}.sw label:focus-within{outline:3px solid var(--gold);outline-offset:2px;border-radius:8px}.sw input:not([type=checkbox]){position:absolute;inset:0 6px auto;width:44px;height:44px;min-height:0;opacity:0;cursor:pointer;padding:0}
-/* 视窗 */
+/* Dialogs */
 dialog{border:0;padding:0;color:inherit;background:var(--bg);width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:94dvh;overflow:auto;overscroll-behavior:contain}
 dialog:focus{outline:0}
 dialog::backdrop{background:#0a0f18a0}
@@ -86,27 +86,27 @@ dialog .body{padding:6px 20px calc(20px + env(safe-area-inset-bottom));display:g
 @media(min-width:640px){dialog{margin:auto;width:540px;border-radius:18px}}
 .qr{width:min(260px,100%);border-radius:12px;display:block;margin:0 auto}
 .list>.share{min-height:56px;padding:6px 12px;cursor:text}.list>.share input{width:112px;text-align:right;flex:none}
-/* 照片 */
+/* Photos */
 .thumbs{display:flex;flex-wrap:wrap;gap:10px}.thumb{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;background:var(--soft);flex:none}.thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .thumb.add{display:grid;place-content:center;justify-items:center;gap:2px;border:1.5px dashed var(--mute);cursor:pointer}.thumb.add:focus-within{outline:3px solid var(--gold);outline-offset:2px}.thumb.add.over{border:2px solid var(--pri);color:var(--pri)}.hint{flex:1;min-width:150px;align-self:center}dialog[data-drop]{outline:4px solid var(--pri)}.thumb.busy{opacity:.45;cursor:progress}
 .thumb .see{display:block;width:100%;height:100%}.thumb .del{position:absolute;top:0;right:0;width:36px;height:36px;display:grid;place-items:center;background:#0a0f18b0;color:#fff;border-radius:0 0 0 10px}
 input.pick:not([type=checkbox]){position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0}
 .photo{display:block;width:auto;height:auto;max-width:100%;max-height:68dvh;margin:0 auto;border-radius:10px}
-/* 看大图：手势由 ZoomImage 处理，浏览器只管上下滑。手机上视窗开到最高，放大时才看得到多一点 */
+/* Large view: ZoomImage handles the gestures and the browser only scrolls up and down. On phones the dialog is as tall as possible, to show more when zoomed in */
 dialog:has(.viewer){touch-action:pan-y}.zoom{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:10px;user-select:none;cursor:zoom-in}.zoom.on{cursor:grab;touch-action:none}.zoom .photo{transform-origin:0 0;-webkit-user-drag:none}.zoom .ease{transition:transform .18s}.zoom.on .photo{border-radius:0}
 @media(max-width:639.98px){dialog[open]:has(.viewer){display:flex;flex-direction:column;height:94dvh}dialog:has(.viewer)>.body{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}.viewer{display:grid;grid-template-rows:minmax(0,1fr)}.zoom{grid-template-rows:minmax(0,1fr);min-height:0;height:100%}.zoom .photo{max-height:100%}}
-/* 相簿 */
+/* Album */
 .album{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(104px,31%),1fr));gap:4px}.album button{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--soft)}.album img{display:block;width:100%;height:100%;object-fit:cover}
 .album i{position:absolute;top:6px;right:6px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;border:2px solid #fff;background:#0a0f1866;color:#fff}.album i .i{width:16px;height:16px;stroke-width:3;visibility:hidden}.album [aria-pressed=true]{outline:3px solid var(--pri);outline-offset:-3px}.album [aria-pressed=true] img{opacity:.7}.album [aria-pressed=true] i{background:var(--pri);color:var(--on-pri)}.album [aria-pressed=true] i .i{visibility:visible}
 .pickbar{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px #0003;font-weight:600}.pickbar.low{bottom:calc(12px + env(safe-area-inset-bottom))}@media(min-width:900px){.pickbar{bottom:12px}}
 .viewer{position:relative;user-select:none;overflow:hidden;border-radius:10px}.viewer .slide{transition:transform .18s}.viewer .drag{transition:none}
 @media(prefers-reduced-motion:no-preference){.viewer .right{animation:slide .2s ease-out;--from:28%}.viewer .left{animation:slide .2s ease-out;--from:-28%}}@keyframes slide{from{transform:translateX(var(--from));opacity:.3}}
-/* 有好几张时高度固定，换张时箭头不会跑掉 */
+/* With several pictures the height is fixed, so the arrows stay in place when changing */
 @media(min-width:640px){.viewer.many .zoom{height:min(68dvh,560px);grid-template-rows:minmax(0,1fr)}.viewer.many .photo{max-height:100%}.viewer.many .veil{min-height:min(68dvh,560px)}}
 .viewer:has(.zoom.on) .icon{visibility:hidden}.viewer .icon{position:absolute;top:calc(50% - 22px);left:4px;background:#0a0f18a0;color:#fff}.viewer .next{left:auto;right:4px;transform:scaleX(-1)}.viewer .icon:disabled{visibility:hidden}
 .keepbar{margin:0 0 10px;padding:9px 12px;border-left:4px solid var(--gold);border-radius:8px;background:var(--soft);font-size:.875rem;flex:none}
 @media(max-width:899.98px){.top .wide{display:none}}.endrow{border-top:1px solid var(--line);padding-top:20px}ul.plain{margin:0;padding-left:20px;display:grid;gap:6px}
-/* 评价 */
+/* Reviews */
 .stars{white-space:nowrap;letter-spacing:1px}.stars i,.score i{font-style:normal;color:var(--line)}.stars i.on,.score i{color:var(--gold)}.score{flex:none;font-weight:600}
 .rates{display:flex;gap:20px;align-items:center}.rates .avg{display:grid;justify-items:center;flex:none}.rates .avg b{font-size:2rem;line-height:1.15}.bars{flex:1;display:grid;gap:3px}.bars>div{display:grid;grid-template-columns:1ch 1fr 2.5ch;gap:8px;align-items:center}.bars i{height:7px;border-radius:9px;background:var(--soft);overflow:hidden}.bars i b{display:block;height:100%;background:var(--gold)}.bars span:last-child{text-align:right}
 .pickstars{display:flex}.pickstars button{width:48px;height:48px;font-size:2rem;line-height:1;color:var(--line)}.pickstars .on{color:var(--gold)}p.said{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -114,7 +114,7 @@ dialog:has(.viewer){touch-action:pan-y}.zoom{position:relative;display:grid;plac
 .veil{display:grid;gap:8px;justify-items:start;padding:10px 12px;border-radius:14px;border:1px dashed var(--line);background:var(--soft);font-size:.875rem;color:var(--mute)}.veil span,.unveil{display:flex;gap:6px;align-items:center}.veil .i,.unveil .i{width:16px;height:16px;flex:none}.unveil{color:var(--mute);margin-top:2px;min-height:28px}
 .veil .btn{background:var(--card)}.tag.muted{background:none;color:var(--danger);box-shadow:inset 0 0 0 1px currentColor}
 .viewer .veil{min-height:200px;width:100%;align-content:center;justify-items:center}.hush{display:grid;place-content:center;justify-items:center;gap:4px;width:100%;height:100%;font-size:.8125rem;color:var(--mute)}.album button:disabled{opacity:.5}
-/* 地图与位置分享 */
+/* Map and location sharing */
 .seg:has(.whole){grid-auto-flow:row;grid-template-columns:repeat(3,1fr);gap:3px}.seg .whole{grid-column:1/-1}
 .maptop{position:relative}.mapbox{position:relative;isolation:isolate;height:min(52dvh,520px);min-height:260px;border-radius:14px;overflow:hidden;background:var(--soft);box-shadow:var(--shade)}.map{position:absolute;inset:0;font:inherit;background:var(--soft)}
 .cover{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;padding:20px;text-align:center}.cover .btn,.mapbtns .btn{background:var(--card)}.blank{position:absolute;inset:auto 10px 28px 10px;z-index:900;margin:0;padding:6px 10px;border-radius:8px;background:var(--card);pointer-events:none}
@@ -140,11 +140,11 @@ dialog:has(.viewer){touch-action:pan-y}.zoom{position:relative;display:grid;plac
 .sharebar{display:flex;align-items:center;gap:10px;flex:none;margin:calc(8px + env(safe-area-inset-top)) 0 0;padding:6px 8px 6px 12px;border-radius:10px;background:var(--pri);color:var(--on-pri);font-size:.9375rem;font-weight:600;line-height:1.35}.sharebar a{color:inherit;text-decoration:none}.sharebar .small{font-weight:400}.sharebar .btn{background:var(--card);color:var(--ink);flex:none}
 .tabs .live{width:10px;height:10px;border-radius:50%;background:#1fa971}
 @media(max-width:899.98px){.tabs .live{position:absolute;top:6px;left:calc(50% + 12px);box-shadow:0 0 0 2px var(--card)}:lang(en) .tabs a{font-size:.6875rem}}
-/* 时间线 */
+/* History */
 .tl{list-style:none;margin:0;padding:0 0 0 9px}.tl li{position:relative;padding:0 0 20px 24px;border-left:2px solid var(--line)}.tl li:last-child{border-color:transparent;padding-bottom:4px}
 .tl li::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--pri);box-shadow:0 0 0 3px var(--bg)}.tl li.update::before{background:var(--gold)}.tl li.delete::before,.tl li.photo_remove::before{background:var(--danger)}
 .tl .chg{margin-top:4px;padding:8px 12px;background:var(--card);border-radius:10px;font-size:.875rem}.tl s{color:var(--mute)}
-/* 聊天 */
+/* Chat */
 .av.many{background:var(--soft);color:var(--pri)}.av.many .i{width:20px;height:20px}.clip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.list a>.grow:has(.clip){min-width:0}h3>.clip{min-width:0}
 .top .back{position:relative}.top .back .badge{position:absolute;top:0;left:24px}
 .sep{max-width:100%;text-align:center;overflow-wrap:anywhere}
@@ -156,28 +156,28 @@ main.main.chatting{height:100dvh;display:flex;flex-direction:column;padding-bott
 .bub{background:var(--card);padding:8px 12px;border-radius:14px 14px 14px 4px;white-space:pre-wrap;box-shadow:var(--shade)}.me .bub{background:var(--pri);color:var(--on-pri);border-radius:14px 14px 4px}
 .pic{display:block;padding:0;border-radius:14px;overflow:hidden;box-shadow:var(--shade);background:var(--soft)}.pic img{display:block;max-width:100%;max-height:300px;object-fit:cover}.pend{padding:8px 0 0}.thumb.wait{display:grid;place-items:center}.composer label.icon{position:relative;cursor:pointer}.composer label.icon:focus-within{outline:3px solid var(--gold);outline-offset:2px}.composer.over{outline:3px solid var(--pri);outline-offset:2px;border-radius:12px}
 .syncbox{flex:none}.syncbar{display:flex;gap:10px;justify-content:center;width:100%;padding:9px 14px;margin:calc(8px + env(safe-area-inset-top)) 0 0;border-radius:10px;background:var(--soft);font-size:.875rem;font-weight:600;text-align:center}.syncbar.stuck,.tag.conflict,.tag.error{background:var(--gold);color:var(--on-gold)}.tag.sync{display:inline-block;margin-top:3px}.warn{border:2px solid var(--gold)}.later{opacity:.65}.both{width:100%;border-spacing:0}.both thead td,.both thead th{border-top:0}.both th,.both td{text-align:left;vertical-align:top;padding:9px 12px;overflow-wrap:anywhere}
-/* 回复：引用排在自己的讯息上面；按钮和时间叠在讯息旁边 */
+/* Replies: the quote sits above my message; the buttons and time overlap at its side */
 .msg .col{min-width:0}.meta{display:grid;justify-items:center;flex:none}.dots{display:grid;place-items:center;width:44px;height:32px;margin:-6px -4px 0;border-radius:10px;color:var(--mute)}.dots .i{width:20px;height:20px;stroke-width:3}.dots:hover,.dots[aria-expanded=true]{color:var(--ink);background:var(--soft)}
 .menu{position:fixed;z-index:7;min-width:152px;max-width:calc(100vw - 16px);padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #0a0f1838}.menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 14px;border-radius:8px;text-align:left}.menu button:hover,.menu button:focus-visible{background:var(--soft)}.menu .bad{color:var(--danger)}.menu .i{width:20px;height:20px}
 @media(max-width:599.98px){.msg{max-width:94%}}
 .quote{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:3px;padding:5px 10px;border-left:3px solid var(--pri);border-radius:8px;background:var(--soft);font-size:.875rem;text-align:left;flex:none}.quote b{display:block;font-size:.8125rem}.quote .said{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;color:var(--mute)}.quote img{width:38px;height:38px;border-radius:6px;object-fit:cover;flex:none}.quote.replying{margin:6px 0 0;padding-right:2px}
 .bub.lost{color:var(--mute);background:none;box-shadow:inset 0 0 0 1px var(--line);font-size:.875rem;font-style:italic}
 .msg.hit .bub,.msg.hit .pic{outline:3px solid var(--gold);outline-offset:2px}
-/* 投票：自己开的也用卡片底色，票数的长条才看得清楚 */
+/* Polls: my own also use the card background, so the bars are easy to see */
 .msg:has(.poll){max-width:100%}.msg:has(.poll) .col{flex:0 1 300px}.bub.poll,.me .bub.poll{background:var(--card);color:var(--ink);padding:12px;display:grid;gap:6px;white-space:normal}.poll .ask{display:flex;gap:8px;align-items:flex-start;white-space:pre-wrap}.poll .ask .i{width:20px;height:20px;margin-top:2px;color:var(--pri);stroke-width:3}
 .poll .opt{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 8px;align-items:center;width:100%;min-height:46px;padding:7px 10px;border-radius:10px;background:var(--soft);text-align:left}.poll .opt:disabled{cursor:default}.poll .opt:not(:disabled):hover{filter:brightness(.97)}
 .tick{width:22px;height:22px;display:grid;place-items:center;border:2px solid var(--mute);border-radius:50%}.many .tick{border-radius:6px}.on>.tick{border-color:var(--pri);background:var(--pri);color:var(--on-pri)}.tick .i{width:14px;height:14px;stroke-width:3.5}
 .poll .bar{grid-column:2/4;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.poll .bar i{display:block;height:100%;border-radius:3px;background:var(--pri);transition:width .25s}.poll .won{font-weight:700}.poll .won .bar i{background:var(--gold)}
 .poll .votes{min-height:36px;margin:2px 0 -6px;color:var(--pri);font-weight:600;text-align:center}.list.slim>*{min-height:48px;padding-block:6px}
 .composer textarea:has(+.ask-all){padding-right:46px}.composer .ask-all{margin-left:-50px;height:46px;color:var(--mute)}.composer textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pollopts{display:grid;gap:8px}.pollopts>span{margin-bottom:-4px;font-size:.875rem;font-weight:600}.nowrap{white-space:nowrap}
-/* 七个分页：窄手机把图示的留白收小、英文字缩小一点；电脑视窗不够宽时只留文字 */
+/* Seven tabs: on narrow phones there is less space around the icons and English text is a little smaller; on a computer without enough width only the text is shown */
 .tabs a{min-width:0;white-space:nowrap}@media(max-width:379.98px){.tabs .i{padding-inline:9px}:lang(en) .tabs a{flex:1 1 auto;font-size:.625rem;letter-spacing:-.01em}}
 @media(min-width:900px){.tabs{gap:0}.tabs a{padding-inline:11px}}@media(min-width:900px) and (max-width:1149.98px){.tabs .i{display:none}.tabs a{padding-inline:9px}}
-/* 行程 */
+/* Plan */
 .planday .day{align-items:center;min-height:44px;padding-bottom:0}.planday h2 .tag{margin-left:8px;vertical-align:2px}.planday .none{padding:0 4px}.planday .list>*{align-items:flex-start;min-height:52px;padding-block:14px}.hour{flex:none;width:58px;padding-top:1px;font-weight:700;font-size:.875rem;line-height:1.7}.brief{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}.at-spot{display:flex;gap:4px;align-items:center}.at-spot .i{width:16px;height:16px}
-/* 锁团 */
+/* Locked trip */
 .locked span,.lock h3{display:flex;gap:8px;align-items:center}.locked .i,.lock h3 .i{width:20px;height:20px}.lock .btn{margin-top:10px}
-/* 钉选列、@ 到的人、打 @ 时跳出来的名单 */
+/* Pin bar, mentions, and the list that opens when typing @ */
 .pinbar{display:flex;gap:8px;align-items:center;flex:none;padding:6px 0;border-bottom:1px solid var(--line)}.pinbar .quote{flex:1;min-width:0;width:auto;margin:0}.pinbar .quote>.i{width:18px;height:18px;flex:none;color:var(--pri);fill:currentColor}.pinbar .quote>.grow{min-width:0}.pinbar .said{-webkit-line-clamp:1}.pinbar .btn{flex:none}
 .pins .wrap>.grow{flex:1 0 100%}.pins .full{white-space:pre-wrap;overflow-wrap:anywhere}.pins .pic{margin:4px 0}.pins .pic img{max-width:160px;max-height:160px}
 .at{font-weight:700;color:var(--pri)}.at.you{background:var(--gold);color:var(--on-gold);border-radius:5px;padding:0 4px}.me .bub .at{background:none;color:inherit;padding:0}.msg.you .bub{box-shadow:var(--shade),inset 3px 0 0 var(--gold)}
@@ -188,7 +188,7 @@ main.main.chatting{height:100dvh;display:flex;flex-direction:column;padding-bott
 #toast{position:fixed;inset:auto;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;max-width:90vw;width:max-content;z-index:99;border:0;margin:0}#toast:empty{display:none}
 .codes{list-style:none;margin:0;padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;background:var(--soft);border-radius:12px;font-family:ui-monospace,Menlo,Consolas,monospace;text-align:center}.codes.one{grid-template-columns:1fr;padding:18px 10px;font-size:1.375rem;font-weight:600;user-select:all;overflow-wrap:anywhere}
 .part{border-top:1px solid var(--line);margin-top:4px;padding-top:16px}
-/* 介绍、隐私、条款 */
+/* About, privacy, terms */
 main.info{max-width:680px;padding-top:max(24px,env(safe-area-inset-top));padding-bottom:48px}.info h1{font-size:1.5rem}.info section{display:grid;gap:8px}.info p{overflow-wrap:anywhere}.info .mail{display:inline-block;padding:10px 0}.links{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.875rem}.links a{color:var(--mute);padding:8px 0}
-/* 使用指南：每一页是 PDF 的图，手机上贴满宽度 */
+/* Guide: every page is an image of the PDF, full width on phones */
 .guidebar{position:sticky;top:60px;z-index:2;display:flex;gap:8px;align-items:center;margin:-6px -20px 0;padding:4px 20px 10px;background:var(--bg)}.guidebar select{flex:1;min-width:0}.guidebar .btn{min-height:46px;flex:none}.guide{display:grid;gap:10px;margin:0 -20px}.guide img{display:block;width:100%;height:auto;background:#fff;scroll-margin-top:122px}@media(min-width:640px){.guide{margin:0}.guide img{border-radius:12px}}

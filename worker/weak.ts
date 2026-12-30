@@ -1,4 +1,4 @@
-// 狂试密码的人第一批会试的（只列 8 个字以上；大小写不同也算）
+// The first passwords an attacker tries (only those with 8 characters or more; upper and lower case are the same)
 const COMMON = new Set(`password password1 password12 password123 password1234 password! password1! p@ssword p@ssw0rd p@ssword1 passw0rd passw0rd1 pa55word pass1234 pass12345 mypassword newpassword
 12345678 123456789 1234567890 0123456789 01234567 87654321 987654321 9876543210 0987654321 123123123 12341234 123412345 123456123456 12121212 13131313 11223344 1122334455 112233445566 147258369 159357159 741852963 789456123 963852741 121212121
 qwertyui qwertyuiop qwerty12 qwerty123 qwerty1234 qwerty12345 qwer1234 qwer12345 asdfghjk asdfghjkl asdf1234 zxcvbnm1 zxcvbnm123 1q2w3e4r 1q2w3e4r5t q1w2e3r4 q1w2e3r4t5 1qaz2wsx 1qaz2wsx3edc zaq12wsx zaq1zaq1 qazwsxedc qazwsx123 1qazxsw2 q1q1q1q1

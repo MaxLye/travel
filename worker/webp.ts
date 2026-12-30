@@ -1,6 +1,6 @@
-// 聊天档案放在哪里：图片与录音分开
+// Where chat files go: photos and recordings are separate
 export const fileKey = (m: { kind: string; file?: string | null }) => (m.kind === 'image' ? 'chat/' : 'voice/') + m.file;
-// 确认真的是 WebP，并读出宽高；不是就回传 null
+// Checks that it really is WebP and reads its size; null if not
 export function webpSize(b: Buffer): { w: number; h: number } | null {
   if (b.length < 30 || b.toString('latin1', 0, 4) !== 'RIFF' || b.toString('latin1', 8, 12) !== 'WEBP' || b.readUInt32LE(4) + 8 > b.length + 1) return null;
   const t = b.toString('latin1', 12, 16); let w, h;

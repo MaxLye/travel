@@ -6,7 +6,7 @@ import App from './App.vue';
 import { router } from './router.ts';
 import type { Guest } from '../shared/types.ts';
 
-// 用 http 打开、但这个网站有 https 网址的话，自动转过去（自己电脑上测试的除外）。没有 https 的就照样用，只是少了 passkey、推播这些浏览器规定要 https 的功能
+// If the page was opened over http but this site has an https address, go there (except when testing on your own computer). Without https it still works, only without passkeys, notifications and other things browsers limit to https
 if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) fetch('/api/site').then(r => r.json()).then((s: Guest) => { if (s.home) location.replace(s.home + location.pathname + location.search + location.hash); }).catch(() => {});
 createApp(App).use(createPinia()).use(router).mount('#app');
 if ('serviceWorker' in navigator) {

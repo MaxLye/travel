@@ -5,16 +5,16 @@ import { api } from '../lib/api.ts';
 import { tr } from '../lib/i18n.ts';
 import { useUi } from '../stores/ui.ts';
 import type { Settings } from '../../shared/types.ts';
-// 保存期限、币别、地图金钥这些由架设的人写在环境变数里，不在这里改（见 .env.example）
+// Retention, currencies and map keys are set in environment variables by the person hosting it, not here (see .env.example)
 const ui = useUi(), contact = ref(''), ready = ref(false), error = ref('');
 onMounted(async () => { try { contact.value = (await api<Settings>('GET', '/admin/site')).contact; ready.value = true; } catch (e) { error.value = (e as Error).message; } });
-async function save() { await api('PUT', '/admin/site', { contact: contact.value }); ui.toast(tr('已保存')); }
+async function save() { await api('PUT', '/admin/site', { contact: contact.value }); ui.toast(tr('Saved')); }
 </script>
 
 <template>
-  <p v-if="!ready" class="card mute">{{ error || tr('读取中…') }}</p>
-  <ActForm v-else class="card stack" :action="save" :submit="tr('保存')">
-    <label class="f">{{ tr('对外联络方式') }}<input v-model="contact" name="contact" maxlength="200" autocomplete="off" :placeholder="tr('例如客服邮箱')"></label>
-    <p class="small mute">{{ tr('会公开显示在隐私说明和条款里，不要填私人的邮箱或电话。') }}</p>
+  <p v-if="!ready" class="card mute">{{ error || tr('Loading…') }}</p>
+  <ActForm v-else class="card stack" :action="save" :submit="tr('Save')">
+    <label class="f">{{ tr('Public contact') }}<input v-model="contact" name="contact" maxlength="200" autocomplete="off" :placeholder="tr('For example, a support email')"></label>
+    <p class="small mute">{{ tr('Shown publicly in the privacy notice and terms. Don’t use a private email or phone number.') }}</p>
   </ActForm>
 </template>

@@ -1,5 +1,5 @@
-// 开发时用的后端：worker/、shared/、server/ 一有改动就重新启动（npm run dev）。
-// 改到一半出错退出时，等下一次改动，或每 3 秒再试一次
+// The backend during development: restarts whenever worker/, shared/ or server/ changes (npm run dev).
+// If it exits with an error halfway through an edit, try again on the next change or every 3 seconds
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, type ChildProcess } from 'node:child_process';

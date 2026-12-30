@@ -9,7 +9,7 @@ const session = useSession(), ui = useUi();
 
 <template>
   <section class="card stack">
-    <div><h2>{{ tr('语言') }}</h2><p class="small mute">{{ tr('只影响你自己看到的画面和收到的通知，换装置登录也会跟着。') }}</p></div>
+    <div><h2>{{ tr('Language') }}</h2><p class="small mute">{{ tr('Only changes what you see and the notifications you get. It follows you to other devices.') }}</p></div>
     <LangPick @pick="ui.run(session.saveLang)" />
   </section>
 </template>

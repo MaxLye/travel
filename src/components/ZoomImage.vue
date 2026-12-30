@@ -1,16 +1,16 @@
 <script setup lang="ts">
-// 看大图：双指放大缩小、拖着看、点两下放大或还原。只动这张图，整个页面不会跟着缩放，所以手势由这里自己处理
+// Large view: pinch to zoom, drag to look around, double-tap to zoom in or reset. Only the picture moves and never the whole page, so the gestures are handled here
 import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import { zoomTo, type View } from '../lib/zoom.ts';
 const p = defineProps<{ src: string; alt: string; w?: number | null; h?: number | null }>(), emit = defineEmits<{ zoomed: [on: boolean] }>();
 const box = useTemplateRef('box'), img = useTemplateRef('img'), at = ref<View>({ s: 1, x: 0, y: 0 }), ease = ref(false);
 type Spot = [number, number];
-// 图片原本的位置与大小（不含放大），都以外框的左上角起算
+// Where the picture is and how big, without zoom, measured from the top left of the frame
 const size = () => { const b = box.value!, i = img.value!; return { W: b.clientWidth, H: b.clientHeight, l: i.offsetLeft, t: i.offsetTop, w: i.offsetWidth, h: i.offsetHeight }; };
 const spot = (e: { clientX: number; clientY: number }): Spot => { const r = box.value!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 function set(from: View, a: Spot, b: Spot, s: number, soft = false) { const was = at.value.s > 1; ease.value = soft; at.value = zoomTo(from, size(), a, b, s); if (was !== at.value.s > 1) emit('zoomed', !was); }
 const flip = (c: Spot) => { set(at.value, c, c, at.value.s > 1 ? 1 : 2.5, true); };
-// 手指：两只是缩放（同时可以移动），放大后一只是拖动
+// Fingers: two to zoom (and move at the same time), one to drag once zoomed in
 let from: View | null = null, start: Spot = [0, 0], gap = 0, still = false, tap: { t: number; c: Spot } | null = null;
 const mid = (l: TouchList): Spot => { const a = spot(l[0]!), b = l[1] ? spot(l[1]) : a; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }, far = (l: TouchList) => l[1] ? Math.hypot(l[0]!.clientX - l[1].clientX, l[0]!.clientY - l[1].clientY) : 0;
 const mine = (e: Event) => box.value!.contains(e.target as Node);
@@ -30,12 +30,12 @@ function up(e: TouchEvent) {
   const now = Date.now(), c = spot(e.changedTouches[0]!); if (!still) { tap = null; return; }
   if (tap && now - tap.t < 320 && Math.hypot(c[0] - tap.c[0], c[1] - tap.c[1]) < 32) { e.preventDefault(); tap = null; flip(c); } else tap = { t: now, c };
 }
-// 电脑：点两下、触控板双指（浏览器会当成按着 Ctrl 的滚轮），放大后按着拖
+// Computer: double-click, pinch on the trackpad (browsers report it as a wheel with Ctrl), and drag once zoomed in
 function wheel(e: WheelEvent) { if (!e.ctrlKey) return; e.preventDefault(); const c = spot(e); set(at.value, c, c, at.value.s * Math.exp(-e.deltaY / 120)); }
 let hold: { v: View; c: Spot } | null = null;
 const press = (e: PointerEvent) => { if (e.pointerType !== 'mouse' || e.button || at.value.s === 1) return; hold = { v: at.value, c: spot(e) }; box.value!.setPointerCapture(e.pointerId); }, drag = (e: PointerEvent) => { if (hold) set(hold.v, hold.c, spot(e), hold.v.s); };
 const fit = () => { if (img.value) set(at.value, [0, 0], [0, 0], at.value.s); }, no = (e: Event) => { e.preventDefault(); }, OPT = { passive: false } as const;
-// 听整个视窗：第二只手指常常落在图片外面，那时也不能变成放大页面。gesturestart 是 Safari 自己的
+// Listen on the whole dialog: the second finger often lands outside the picture, and that must not zoom the page either. gesturestart is Safari's own
 let host: HTMLElement | null = null;
 const ON: [string, (e: never) => void][] = [['touchstart', down], ['touchmove', move], ['touchend', up], ['touchcancel', up], ['gesturestart', no], ['wheel', wheel]];
 onMounted(() => { host = box.value!.closest('dialog') || box.value!; for (const [k, f] of ON) host.addEventListener(k, f as EventListener, OPT); addEventListener('resize', fit); });

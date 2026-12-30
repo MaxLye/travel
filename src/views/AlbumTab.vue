@@ -6,4 +6,4 @@ import { useGroup } from '../stores/group.ts';
 const group = useGroup();
 </script>
 
-<template><div class="row" style="gap:4px;margin:0 0 10px -8px"><RouterLink class="icon" :to="`/g/${group.id}/chat`" :aria-label="tr('回到聊天')"><Icon n="back" /></RouterLink><h2>{{ tr('相簿') }}</h2></div><Album :room="`g:${group.id}`" :name="group.data!.group.name" :chat="`/g/${group.id}/chat`" :group="group.data!" /></template>
+<template><div class="row" style="gap:4px;margin:0 0 10px -8px"><RouterLink class="icon" :to="`/g/${group.id}/chat`" :aria-label="tr('Back to chat')"><Icon n="back" /></RouterLink><h2>{{ tr('Album') }}</h2></div><Album :room="`g:${group.id}`" :name="group.data!.group.name" :chat="`/g/${group.id}/chat`" :group="group.data!" /></template>

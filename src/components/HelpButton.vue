@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 打开使用指南，直接翻到跟现在有关的那一章
+// Opens the guide at the chapter about the current page
 import { useRoute } from 'vue-router';
 import GuideDialog from '../dialogs/GuideDialog.vue';
 import { topicOf, type Topic } from '../lib/guide.ts';
@@ -11,6 +11,6 @@ const open = () => ui.open(GuideDialog, { at: p.at || topicOf(route) });
 </script>
 
 <template>
-  <button v-if="text" type="button" class="btn sm" @click="open"><Icon n="help" />{{ tr('使用指南') }}</button>
-  <button v-else type="button" class="icon help" :aria-label="tr('使用指南')" :title="tr('使用指南')" @click="open"><Icon n="help" /></button>
+  <button v-if="text" type="button" class="btn sm" @click="open"><Icon n="help" />{{ tr('User guide') }}</button>
+  <button v-else type="button" class="icon help" :aria-label="tr('User guide')" :title="tr('User guide')" @click="open"><Icon n="help" /></button>
 </template>

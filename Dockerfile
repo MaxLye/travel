@@ -1,4 +1,4 @@
-# 第一段：建置画面
+# Stage 1: build the pages
 FROM docker.io/library/node:22-trixie-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -6,10 +6,10 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-# 每日备份要用的 mysqldump，版本跟资料库一样
+# mysqldump for the daily backups, in the same version as the database
 FROM docker.io/library/mysql:8.4 AS mysql
 
-# 第二段：只放执行时要用的
+# Stage 2: only what is needed to run
 FROM docker.io/library/node:22-trixie-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends libssl3t64 && rm -rf /var/lib/apt/lists/*
@@ -22,7 +22,7 @@ COPY worker ./worker
 COPY shared ./shared
 COPY scripts ./scripts
 COPY tsconfig.json tsconfig.base.json ./
-# 设定都从环境变数来；放一个空的 .env，执行 npm run 时才不会一直说找不到
+# All settings come from environment variables; the empty .env keeps npm run from complaining that it is missing
 RUN touch .env && mkdir -p /data /backups && chown node:node /data /backups
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3108 DATA_DIR=/data
 USER node

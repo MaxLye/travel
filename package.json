@@ -1,7 +1,7 @@
 {
   "name": "easy-travel",
-  "version": "1.0.1",
-  "description": "Bill splitting for people who travel together. Self-hosted, with chat, maps and offline support. 一起旅行的分账网站，可以自己架设。",
+  "version": "1.0.2",
+  "description": "Bill splitting for people who travel together. Self-hosted, with chat, maps and offline support.",
   "license": "AGPL-3.0-or-later",
   "homepage": "https://ahlye.com/travel/open-source/",
   "repository": {

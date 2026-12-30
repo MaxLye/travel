@@ -1,7 +1,7 @@
 <p align="center"><img src="public/logo-192.png" width="96" alt=""></p>
 <h1 align="center">同行帳 Easy Travel</h1>
 <p align="center">給一起旅行的人用的分帳網站，可以自己架設。誰先付了錢、誰一起分、最後誰該還誰，打開就看得到。</p>
-<p align="center"><a href="README.md">简体中文</a> · 繁體中文 · <a href="README.en.md">English</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · 繁體中文</p>
 <p align="center"><a href="https://ahlye.com/zh-tw/travel/">官網介紹</a> · <a href="https://ahlye.com/zh-tw/travel/open-source/">架設說明</a> · <a href="https://ahlye.com/zh-tw/travel/guide/">使用指南</a> · <a href="https://travel.ahlye.com">直接使用線上版</a> · <a href="https://paypal.ahlye.com/">捐款支持</a></p>
 
 <p align="center"><img src="docs/img/zh-tw-phone.webp" width="230" align="top" alt="帳目頁"> <img src="docs/img/zh-tw-add.webp" width="230" align="top" alt="記一筆帳"> <img src="docs/img/zh-tw-settle.webp" width="230" align="top" alt="結算頁"></p>
@@ -193,7 +193,7 @@ npm start
 
 ## 開發
 
-TypeScript、Vue 3、Hono。怎麼在自己的電腦跑、程式怎麼分、每個功能的規則，寫在 [docs/development.md](docs/development.md)（簡體中文）。歡迎開 issue 和 pull request。
+TypeScript、Vue 3、Hono。怎麼在自己的電腦跑、程式怎麼分、每個功能的規則，寫在 [docs/development.md](docs/development.md)（英文）。歡迎開 issue 和 pull request。
 
 發現安全問題請看 [SECURITY.md](SECURITY.md)，不要公開貼出來。
 

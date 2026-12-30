@@ -1,4 +1,4 @@
-// 使用指南的内容（简体，其他语言照这份翻）。改了画面或功能就要跟着改
+// The user guide in Simplified Chinese. When en.ts changes, change this one too
 import type { Book } from './book.ts';
 import { CHIANGMAI } from './trips.ts';
 export default {

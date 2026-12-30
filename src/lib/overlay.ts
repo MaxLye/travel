@@ -1,10 +1,10 @@
 import { groupView } from '../../shared/expense.ts';
 import type { Expense, ExpenseCore, GroupData } from '../../shared/types.ts';
 import type { Item } from './item.ts';
-// 把还没同步的改动叠在上次拿到的资料上，结算也一起重算。e.sync 是这笔的同步状态，e.item 是待送清单里的编号
+// Puts changes that are not synced yet on top of the data we last received and works out the balances again. e.sync is the sync state, e.item the id in the queue
 export function overlay(d: GroupData, items: Item[], me: number | undefined): GroupData {
   const ops = items.filter(i => i.gid === d.group.id); if (!ops.length) return d;
-  const keys = new Map(d.expenses.filter(e => e.created_by === me).map(e => [e.client_key, e])); // 已经送到、只是没收到回应的，用唯一编号认出来，不会列成两笔
+  const keys = new Map(d.expenses.filter(e => e.created_by === me).map(e => [e.client_key, e])); // Those that arrived but whose response got lost are recognised by their unique key and not listed twice
   const list = new Map<number | undefined, Expense>(d.expenses.map(e => [e.id, e])), known = new Set(d.members.filter(m => m.status !== 'merged').map(m => m.id));
   const fits = (e: ExpenseCore) => [e.payer_id, ...e.users].every(u => known.has(u)) && (e.currency === d.group.base || d.group.rates[e.currency]);
   for (const it of ops) {
@@ -16,11 +16,11 @@ export function overlay(d: GroupData, items: Item[], me: number | undefined): Gr
     }
     if (!cur || !['update', 'delete'].includes(it.kind)) continue;
     if (it.state === 'conflict') list.set(id, { ...cur, ...tag });
-    else if (cur.version !== it.version) continue; // 已经同步，或等一下会重新合并
+    else if (cur.version !== it.version) continue; // Already synced, or about to be merged again
     else if (it.kind === 'delete' && it.state !== 'error') list.delete(id);
     else if (it.kind === 'update' && fits(it.mine!)) list.set(id, { ...cur, ...it.mine, ...tag });
   }
-  // 还没同步的新账目编号是负的，排在同一天的最前面
+  // New expenses not synced yet have negative ids and come first within their day
   const expenses = [...list.values()].sort((a, b) => a.date === b.date ? Number(a.id < 0) - Number(b.id < 0) ? Number(b.id < 0) - Number(a.id < 0) : a.id < 0 ? a.id - b.id : b.id - a.id : a.date < b.date ? 1 : -1);
   return groupView({ group: d.group, me: d.me, members: d.members, expenses });
 }

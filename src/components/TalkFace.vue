@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 私讯显示对方的头像，小群显示图示
+// Direct messages show the other person's avatar, groups show an icon
 import Avatar from './Avatar.vue';
 import Icon from './Icon.vue';
 import type { Talk } from '../stores/session.ts';

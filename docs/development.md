@@ -1,245 +1,245 @@
-# 开发说明
+# Development notes
 
-给想改程式的人看的。怎么安装和设定请看 [README](../README.md)。
+For people who want to change the code. For installing and configuring it, see the [README](../README.md).
 
-同一套程式可以跑在两种地方，SQL 只用两种资料库都支援的语法，测试也会两边各跑一次：
+The same code runs in two places. The SQL only uses syntax both databases support, and the tests run once on each:
 
-| | Node 版（Docker） | Cloudflare 版 |
+| | Node (Docker) | Cloudflare |
 |---|---|---|
-| 后端 | Hono，跑在 Node | Hono，跑在 Workers |
-| 资料库 | MySQL 8.4 | D1 |
-| 照片、录音、聊天图片 | 资料夹（`DATA_DIR`） | R2 |
-| 即时连线 | `ws` | Durable Objects |
-| 前端 | Vue 3 + Vite + Vue Router + Pinia | 同左 |
-| 语言 | TypeScript | 同左 |
+| Backend | Hono on Node | Hono on Workers |
+| Database | MySQL 8.4 | D1 |
+| Photos, voice messages, chat images | A folder (`DATA_DIR`) | R2 |
+| Live updates | `ws` | Durable Objects |
+| Frontend | Vue 3 + Vite + Vue Router + Pinia | Same |
+| Language | TypeScript | Same |
 
-## 资料夹
+## Folders
 
-- `src/` 前端：`views/` 页面、`dialogs/` 视窗、`components/` 共用元件、`stores/` 状态
-- `worker/` 后端：`routes/` 各功能、`hub.ts` 写入排队与即时连线、`config.ts` 读环境变数、`backup.ts` Cloudflare 版的每日备份
-- `shared/` 画面与后端共用：`types.ts` 资料格式、`calc.ts` 金额计算（最小单位整数）、`config.ts` 架设的人能改的设定
-- `server/` Node 版：启动（`main.ts`）、MySQL 连线与资料表、备份
-- `migrations/` D1 的资料表。发布过的不要改，改结构时新增档案；同时改 `server/mysql.ts`（启动时会自己补上，见那里的说明）
-- `scripts/` 设站长、重设密码、部署到 Cloudflare
-- `guide/` 使用指南的内容，产生的 PDF 和图在 `src/guide/`
+- `src/` frontend: `views/` pages, `dialogs/` dialogs, `components/` shared components, `stores/` state
+- `worker/` backend: `routes/` one file per feature, `hub.ts` write queue and live updates, `config.ts` reads the environment variables, `backup.ts` daily backup on Cloudflare
+- `shared/` used by both: `types.ts` data formats, `calc.ts` money (whole numbers in the smallest unit), `config.ts` the settings whoever hosts it can change
+- `server/` Node only: startup (`main.ts`), MySQL connection and tables, backup
+- `migrations/` the D1 tables. Don't edit one that has been released; add a new file for changes. Change `server/mysql.ts` at the same time (it upgrades itself at startup, see the notes there)
+- `scripts/` making a site admin, resetting a password, deploying to Cloudflare
+- `guide/` the text of the user guide; the PDFs and images it produces are in `src/guide/`
 
-## 在自己的电脑跑
+## Running it on your computer
 
-需要 Node 22.13 以上和 MySQL 8.4。把资料库连线写在 `.env`（照 `.env.example`）。
+You need Node 22.13 or later and MySQL 8.4. Put the database connection in `.env` (see `.env.example`).
 
 ```bash
 npm ci
-npm run dev              # 后端：127.0.0.1:3108，改了会自动重新启动
-npm run dev:ui           # 画面：打开 http://127.0.0.1:3109，改了会即时更新，资料请求转给 3108
-npm run dev:cloudflare   # 改用 Cloudflare 的本机模拟环境，不需要 MySQL
-npm run check            # 型别检查，约十几秒
-npm test                 # 型别检查加全部测试；会另开临时 MySQL，不碰你的资料库
+npm run dev              # backend: 127.0.0.1:3108, restarts itself after a change
+npm run dev:ui           # pages: open http://127.0.0.1:3109, updates live, requests go to 3108
+npm run dev:cloudflare   # uses Cloudflare's local simulator instead, no MySQL needed
+npm run check            # type check, a little over ten seconds
+npm test                 # type check and all tests; starts a temporary MySQL and never touches yours
 ```
 
-全部测试需要 `mysqld`、`python3` 和 Chrome。只跑一部分：`npm run test:d1`、`npm run test:mysql`、`npm run test:e2e:d1`、`npm run test:e2e:mysql`（浏览器；前面加 `ONLY=main,lang` 只跑其中几个流程）。离线功能要用打包后的档案才测得到，用 `npm run build && npm start`。
+Running every test needs `mysqld`, `python3` and Chrome. To run a part of them: `npm run test:d1`, `npm run test:mysql`, `npm run test:e2e:d1`, `npm run test:e2e:mysql` (browser tests; put `ONLY=main,lang` in front to run just those flows). Offline features only work with the built files: `npm run build && npm start`.
 
 ## TypeScript
 
-整个专案都是 TypeScript（`strict`），画面是 `<script setup lang="ts">`。没有另外的编译步骤：Node 用 `node --import tsx 档案.ts` 直接跑，画面与服务工作者由 Vite 处理，Cloudflare 由 wrangler 打包。这些工具都只是把型别拿掉、**不会检查**，所以改完要自己跑 `npm run check`（`npm test` 也会先跑）。
+Everything is TypeScript (`strict`), and components use `<script setup lang="ts">`. There is no separate compile step: Node runs files directly with `node --import tsx file.ts`, Vite handles the pages and the service worker, and wrangler bundles for Cloudflare. All of these only strip the types and **don't check them**, so run `npm run check` after a change (`npm test` starts with it too).
 
-- 引用时写完整档名 `./x.ts`，只用到型别的写 `import type`。不用 `enum`、`namespace` 这类会产生程式的写法（`erasableSyntaxOnly`）。
-- API 的回应与即时通知的格式写在 `shared/types.ts`，画面用 `api<格式>('GET', …)`；改了回应的栏位，两边没对上时检查会报错。只在后端用的（资料列、Hono 的 Context、资料库）在 `worker/types.ts`。
-- 查询写 `db.get<{ id: number }>('SELECT …')`；型别只是说明，资料库不会照着检查，栏位要跟 SQL 一致。
-- 设定分四份，因为能用的内建功能不同：根目录（后端、共用、server、脚本、后端测试）、`src/`（浏览器）、`src/tsconfig.sw.json`（服务工作者）、`test/e2e/`（Node 加浏览器）。
+- Import with the full file name, `./x.ts`, and use `import type` when you only need a type. Don't use syntax that produces code, such as `enum` and `namespace` (`erasableSyntaxOnly`).
+- The formats of API responses and live updates are in `shared/types.ts`, and pages call `api<Format>('GET', …)`. If the two sides disagree after a change, the check fails. Types only the backend needs (rows, Hono's Context, the database) are in `worker/types.ts`.
+- Queries look like `db.get<{ id: number }>('SELECT …')`. The type is only a description that the database doesn't check, so keep it in line with the SQL.
+- There are four configurations because each has different built-in features: the root (backend, shared, server, scripts, backend tests), `src/` (browser), `src/tsconfig.sw.json` (service worker) and `test/e2e/` (Node plus browser).
 
-## 语言
+## Languages
 
-用哪种语言：自己选过的（存在账号和装置里）→ 浏览器的语言（`pickLang`）→ 预设的英文（`FIRST`，在 `shared/i18n/index.ts`）。注册时会把当时的语言存进账号，推播通知也照账号的。建立团时的结算币别也看语言：繁体预设台币，其他预设马币（`GroupDialog.vue`），`DEFAULT_CURRENCY` 有填就用它。
+Which language is used: the one the person chose (stored in the account and on the device) → the browser's (`pickLang`) → English, the default (`FIRST` in `shared/i18n/index.ts`). Signing up stores the current language in the account, and push notifications follow the account. The settlement currency suggested for a new trip depends on the language too: TWD in Traditional Chinese and MYR in the others (`GroupDialog.vue`), unless `DEFAULT_CURRENCY` is set.
 
-代号是 `zh-cn`、`zh-tw`、`en`，读的时候一律经过 `toLang()`。
+The codes are `zh-cn`, `zh-tw` and `en`. Always read them through `toLang()`.
 
-简体、繁体、英文三种，对照表在 `shared/i18n/`，画面和后端共用。程序里直接写简体原文：画面用 `tr('保存')`，有变数写 `tr('已选 {n} 人', { n })`；后端丢错误时写 `need(ok, 400, '请填写密码')`，回应时才依对方的语言翻译。加了新文字就在 `en.ts` 与 `zh-tw.ts` 各补一行，漏掉的话 `test/i18n.test.ts` 会指出是哪一句。
+The code contains the English text itself, and that text is the key. The Chinese translations are in `shared/i18n/` and are used by both the pages and the backend. Write `tr('Save')` in a page, `tr('{n} selected', { n })` with values, and `need(ok, 400, 'Please enter your password')` for errors in the backend, which are translated into the reader's language when the response is sent. After adding text, add one line each to `zh-cn.ts` and `zh-tw.ts`; `test/i18n.test.ts` names the sentence if you forget. To add a language, add its file and list it in `shared/i18n/index.ts`.
 
-## 架设的人能改的设定
+## Settings for whoever hosts it
 
-环境变数在 `worker/config.ts` 检查，写错就丢出错误，放进 `shared/config.ts` 的 `config`；`GET /site` 和 `GET /me` 会原样送给画面，所以两边算出来的一样。加新设定时改这两个档案、`.env.example`，再补 `test/config.test.ts`。
+Environment variables are checked in `worker/config.ts`, which throws an error if one is wrong and puts the rest into `config` in `shared/config.ts`. `GET /site` and `GET /me` send them to the pages as they are, so both sides work out the same results. To add a setting, change these two files and `.env.example`, and extend `test/config.test.ts`.
 
-- 日期一律用 `shared/keep.ts` 的 `dayOf()`、`startOf()`，它们会看 `TIMEZONE`，有夏令时间的地方也对。
-- 保存期限的文字一律从 `src/lib/keep.ts` 拿，不要自己写「1 年」。
-- 多加的币别没写小数位数时照 ISO 4217。金额存的是最小单位整数，所以小数位数用过就不能改。
+- Always use `dayOf()` and `startOf()` in `shared/keep.ts` for dates. They follow `TIMEZONE`, including daylight saving time.
+- Take texts about how long things are kept from `src/lib/keep.ts`; don't write "1 year" yourself.
+- An extra currency without decimals follows ISO 4217. Amounts are stored as whole numbers in the smallest unit, so the decimals can't change once the currency has been used.
 
-passkey 绑在网域上，浏览器也不准用 IP。规则在 `shared/site.ts` 的 `canPasskeyAt()`，前后端共用：不是网域加 https（`localhost` 例外）就不显示，后端也会拒绝。
+Passkeys are tied to a domain name, and browsers don't allow them on an IP address. The rule is `canPasskeyAt()` in `shared/site.ts`, shared by both sides: without a domain name and https (except `localhost`) they aren't shown, and the backend refuses them.
 
-## 备注名
+## Nicknames
 
-每个人可以给别人取一个只有自己看得到的名字（`aliases` 表，跨团通用）。画面在 `stores/group.ts` 与 `session.nick()` 换名字，`m.name` 是要显示的、`m.own` 是对方原本的名字；推播在 `push()` 的 `nick(编号, 名字)` 换。要存回去的地方（例如修改代管成员）一定要用 `own`。新功能若会把名字送给别人看（分享、发到聊天），要用原名，不能带出备注名。
+Anyone can give someone else a name that only they see (the `aliases` table, across all trips). Pages swap names in `stores/group.ts` and `session.nick()`: `m.name` is the one to show and `m.own` is the person's own. Push notifications swap them with `nick(id, name)` in `push()`. Always use `own` when saving a name back, for example when editing a managed member. If a new feature sends a name to others (sharing, posting to a chat), use the original name and never reveal a nickname.
 
-## 还款
+## Repayments
 
-还款是 `kind='transfer'` 的账目，和一般账目用同一套照片（`sync.addPhotos`）。时间存在 `expenses.time`（使用者当地的 `HH:MM:SS`，不换算时区；以前登记的是 NULL，只显示日期）。
+A repayment is an expense with `kind='transfer'` and uses the same photos (`sync.addPhotos`). Its time is in `expenses.time` (`HH:MM:SS` where the person is, never converted; older ones are NULL and only show the date).
 
-## 私讯与小群
+## Direct messages and groups
 
-- 首页的「私讯与小群」跟「我的团」同级（`TalkList.vue`，电脑在 `SideBar.vue`），不绑任何团；团里的「聊天」只有全团。`session.talks` 是两者合并、最近的在前；手机返回键旁显示它们的未读数字（`session.unread`）。
-- 房号：团 `g:<团>`、私讯 `d:<小编号>:<大编号>`、小群 `s:<编号>`。能不能看、能不能写都由 `chat.ts` 的 `roomAccess()` 与 `canWrite()` 决定。
-- **谁能开始私讯**（防止广撒网骚扰）：只能找现在同一个团的正式团员，而且自己没在那个团被禁言。没有共同的团时，要对方也传过讯息给自己才能继续传，单方面传过的不算；只是同在一个小群也不算。小群能加的人是同一套规则（`GET /me/people`）。
-- 小群（`circles`、`circle_members`，`worker/circles.ts`）：至少 3 人，群名选填。只有里面的人看得到，团主也看不到；离开团不会离开小群。后来加入的人看不到加入以前的讯息（`since`），引用到的也不给内容。
-- 权限：群主设定管理员与检举比例；群主和管理员可以加人、移出人、改群名、解除禁言；管理员不能移出群主和其他管理员。群主离开时由管理员接手，没有管理员就由最早加入的人（`heir`）。
-- 钉选、回复、删除、相簿、@人、推播设定跟全团聊天用同一套程式（`ChatRoom.vue`）。
+- "Direct messages & groups" on the home page is at the same level as "My trips" (`TalkList.vue`, and `SideBar.vue` on a computer) and isn't tied to a trip. "Chat" inside a trip is only for the whole trip. `session.talks` combines both, most recent first; on phones the back button shows their unread count (`session.unread`).
+- Rooms: `g:<trip>`, `d:<lower id>:<higher id>` for direct messages, `s:<id>` for groups. `roomAccess()` and `canWrite()` in `chat.ts` decide who can read and write.
+- **Who can start a direct message** (to prevent mass harassment): only with full members of a trip you're both in now, and only if you aren't muted there. Without a trip in common, you can only continue if the other person has written to you too; having written alone isn't enough, and neither is being in the same group. The same rules decide who can be added to a group (`GET /me/people`).
+- Groups (`circles`, `circle_members`, `worker/circles.ts`) have at least 3 people and an optional name. Only the people in them can see them, not even the trip owner, and leaving the trip doesn't leave the group. People who join later don't see earlier messages (`since`), not even in quotes.
+- Permissions: the owner chooses admins and the report ratio. The owner and admins can add people, remove people, rename the group and lift mutes. Admins can't remove the owner or other admins. When the owner leaves, an admin takes over, or else the person who joined first (`heir`).
+- Pins, replies, deleting, the album, mentions and notification settings use the same code as the trip chat (`ChatRoom.vue`).
 
-## 聊天回复
+## Replying in chat
 
-`messages.reply_to` 指向同一个对话里的另一则；后端读讯息时一起带出原讯息的开头（`reply`），只允许引用同一个对话的，避免把别处的内容带出来。离线时引用的开头存在待送清单里，先显示、连上再送。
+`messages.reply_to` points to another message in the same chat. The backend includes the start of the original (`reply`) and only allows quoting from the same chat, so nothing leaks from elsewhere. Offline, the start of the quote is kept in the queue, so it shows first and is sent later.
 
-手机上把讯息往左或往右拉一下也会回复（`src/lib/pull.ts`，只认触控；电脑用「⋯」）。聊天区要留着非 passive 的 `touchmove`：拉的时候不拦下来，浏览器会当成还在滑，放开后马上点图片会没反应。
+On phones, swiping a message left or right replies too (`src/lib/pull.ts`, touch only; use "⋯" on a computer). The chat area needs its non-passive `touchmove`: without stopping the event during the swipe, the browser thinks it is still scrolling, and tapping a photo right afterwards does nothing.
 
-## 投票
+## Polls
 
-- 团的群聊与小群可以开投票，私讯不行（`worker/routes/polls.ts`、`PollBox.vue`）。投票是一则 `kind='poll'` 的讯息，题目放在 `messages.body`，选项与截止时间在 `polls`，谁投了什么在 `poll_votes`。
-- 2 到 10 个选项，单选或多选，一定要有截止时间（最久 1 年）。截止前可以改、可以收回；时间到了自动截止，不用排程：每次投票时检查 `ends_at`，画面自己换成已截止。开投票的人可以提早结束。
-- 不匿名：同一个对话的人都看得到谁投了什么、谁还没投。被禁言的人不能开投票，但可以投。没有网络时不能开也不能投。
-- 有人投票时用 `{t:'poll'}` 即时送给正在看的人，不跳推播；只有开投票时会推播。
+- Trip chats and groups can have polls, direct messages can't (`worker/routes/polls.ts`, `PollBox.vue`). A poll is a message with `kind='poll'`: the question is in `messages.body`, the options and deadline in `polls`, and the votes in `poll_votes`.
+- 2 to 10 options, one or several choices, and always a deadline (1 year at most). Votes can be changed or taken back until then. It closes without a scheduled job: `ends_at` is checked on every vote, and the page switches by itself. The person who started it can end it early.
+- Votes aren't anonymous: everyone in the chat sees who picked what and who hasn't voted. Muted people can't start a poll but can vote. Starting and voting need a connection.
+- A vote is sent live to those looking at the chat with `{t:'poll'}`, without a notification. Only starting a poll sends one.
 
-## 钉选与 @人
+## Pins and mentions
 
-- 钉选：`pins` 表，一个对话最多 20 则。同一个对话里的人都能钉、都能取消，最近钉的显示在聊天上方；改动会即时送给大家（`{t:'pins'}`）。
-- @人：讯息里存 `@{编号}` 或 `@{all}`，显示与推播时才换成名字（`shared/mention.ts`、`Said.vue`），所以每个人看到自己取的备注名。新画面要显示讯息文字时用 `<Said>`，不要直接印 `body`。
-- 每个人可以替每个团、每个小群选聊天推播：全部、只有 @我 或 @所有人 时、完全关闭（`members.notify_chat`、`circle_members.notify` 依序存 1、0、2，分配写在 `chat.ts` 的 `audience()`）。代管成员没有账号，不列在名单里。
+- Pins: the `pins` table, 20 per chat at most. Anyone in the chat can pin and unpin, the newest is shown at the top, and changes are sent live (`{t:'pins'}`).
+- Mentions: messages store `@{id}` or `@{all}`, which only becomes a name when shown or sent as a notification (`shared/mention.ts`, `Said.vue`), so everyone sees the nicknames they chose. Use `<Said>` for message text in new pages and never print `body` directly.
+- Everyone chooses chat notifications per trip and group: all, only @me or @everyone, or off (`members.notify_chat` and `circle_members.notify` store 1, 0 and 2; `audience()` in `chat.ts` picks the receivers). Managed members have no account and aren't listed.
 
-## 删除讯息
+## Deleting messages
 
-只能删自己发的，随时可以删。后端只写上 `messages.deleted_at`，内容与档案留在资料库，但任何画面、推播、引用、相簿都不再送出内容（`{t:'del'}` 会即时通知大家）。新增会读 `messages` 的查询时，记得处理 `deleted_at`。
+You can only delete your own, at any time. The backend only sets `messages.deleted_at`: the content and files stay in the database, but no page, notification, quote or album gets the content any more (`{t:'del'}` tells everyone live). Remember `deleted_at` whenever a new query reads `messages`.
 
-## 相簿与保存期限
+## Album and retention
 
-- 相簿：`/g/:gid/album`、`/dm/:uid/album`、`/s/:cid/album`，团的相簿另有收据分页。多选下载时电脑包成 zip（`src/lib/zip.ts`），手机一张一张存，iPhone 用分享选单一次 20 张。
-- 留多久由 `KEEP_PHOTOS`、`KEEP_CHAT` 决定，预设 1 年和 3 年，下面用预设的说明；`off` 就不删。留得比 30 天短的，从一开始就通知。
-- 团的图片（聊天图片与收据照片）：回程日期满 1 年后删除。30 天前、7 天前、前一天各推播一次，画面上也有提示；第一次通知后至少留 30 天，所以补登很久以前的行程也不会马上删。通知状态在 `photo_expiry`，回程日期改了就重新计算。
-- 私讯与小群的图片：不看行程，**每张从传出那天各自算满 1 年**就删除，一直有新图片也一样。一次通知会把接下来 30 天内到期的一起说（`photo_expiry.base` 是已经通知到哪一天，`due` 是最早哪一天开始删），没通知过的不删，通知后至少留 30 天。
-- 聊天记录（包括使用者自己删除的、录音）：讯息本身满 3 年才从资料库删除，私讯与小群都一样；团的还要等回程日期满 3 年。账目不会删除。
-- 建团与修改团时一定要填回程日期（`groupDates`），保存期限从它算起。回程日期最晚是出发日期后 1 年（没填出发日期就从建团那天算，`lastDay`）。没填的团不删。
-- 规则在 `shared/keep.ts`，每天由 `worker/expire.ts` 执行：Cloudflare 版在每日备份成功之后，Node 版由 `server/main.ts` 每天一次。档案先进 `trash`，15 天后才真的删除，备份里最多再留 14 天。
+- Albums: `/g/:gid/album`, `/dm/:uid/album`, `/s/:cid/album`; the trip album also has a tab for receipts. Downloading several makes a zip on a computer (`src/lib/zip.ts`), saves them one by one on a phone, and uses the share sheet on iPhone, 20 at a time.
+- `KEEP_PHOTOS` and `KEEP_CHAT` set how long, 1 year and 3 years by default, which the text below assumes. `off` never deletes. If something is kept for less than 30 days, the notice is there from the start.
+- Trip images (chat images and receipt photos) are deleted 1 year after the end date. Notifications go out 30 days, 7 days and one day before, and the pages show a notice too. They stay at least 30 days after the first notice, so a trip from long ago isn't deleted right away. The state is in `photo_expiry`, and changing the end date starts it over.
+- Images in direct messages and groups don't depend on a trip: **each one is deleted 1 year after it was sent**, even if new ones keep coming. One notice covers everything that expires in the next 30 days (`photo_expiry.base` is the day covered so far, `due` is the first day something is deleted). Nothing is deleted without notice, and it stays at least 30 days after it.
+- Chat history (including deleted messages and voice messages) is removed from the database 3 years after each message, in direct messages and groups alike; for a trip, 3 years also have to pass after the end date. Expenses are never deleted.
+- Creating and editing a trip needs an end date (`groupDates`), because retention counts from it. It can be 1 year after the start date at most, or after the day the trip was created if there is no start date (`lastDay`). Trips without one aren't deleted.
+- The rules are in `shared/keep.ts` and run daily in `worker/expire.ts`: on Cloudflare after the daily backup has succeeded, on Node once a day from `server/main.ts`. Files go to `trash` first and are really deleted after 15 days; backups keep them for 14 days at most.
 
-## 行程
+## Plan
 
-- 团里的「行程」分页：上面是这趟旅程的介绍（`trip_groups.about`），下面照日期列出每一天（`plans` 表，每团最多 300 项）。全团看得到，团主和有「管理行程与地图」权限（`members.can_spots`）的人能改；改动都写进时间线。
-- 行程在 31 天以内时每一天都列出来，没有安排的也列；超过的只列有安排的。还没定日期的放最后。排法在 `shared/plan.ts`。
-- 一项可以连到地图上的地点；地点删掉时只拿掉连结，行程还在。放在 `GET /groups/:gid` 里，没网络时也看得到，但不能改。
+- The "Plan" tab of a trip has an introduction at the top (`trip_groups.about`) and every day by date below (the `plans` table, 300 items per trip at most). Everyone in the trip can see it; the owner and people allowed to manage the plan and map (`members.can_spots`) can edit it. Changes go into the history.
+- Trips up to 31 days list every day, even the empty ones; longer ones only list days with something planned. Items without a date come last. The order is in `shared/plan.ts`.
+- An item can link to a place on the map. Deleting the place only removes the link. The plan is part of `GET /groups/:gid`, so it can be seen offline but not edited.
 
-## 锁团
+## Locking a trip
 
-团主在团的设定可以锁团（`trip_groups.locked_at`），之后整个团只能看，团主也一样：账目、收据、汇率、行程、地图、成员、邀请、评分和团的设定都不能改，也不能加入、退出或分享位置（正在分享的会停掉）。
+The owner can lock a trip in its settings (`trip_groups.locked_at`). After that it is view only, for the owner too: expenses, receipts, rates, plan, map, members, invitations, reviews and settings can't change, and nobody can join, leave or share their location (sharing that is on stops).
 
-- 还能做的：聊天（投票、钉选、相簿、检举与禁言都算）、每个人自己的推播设定与备注名、还款（见下面）、团主解锁。删除账号也不受影响。
-- 后端由 `worker/common.ts` 的 `access` 统一挡，新加的路由预设就会挡；锁团后还能用的才传 `open`。已经登记好的还款由 `shared/expense.ts` 的 `frozen` 判断，只有团主能改。画面一律问 `stores/group.ts` 的 `may`，不要直接看 `me` 的权限。
-- 锁团后登记还款要跟结算的「谁还给谁」对得上（`shared/expense.ts` 的 `confirmBy`）：还钱的人提交，等收款的人确认；收款的人记录，直接算数，超过该还的才要还钱的人确认；团主替别人登记、自己还给别人，直接算数。
-- 等确认的还款存在 `expenses.confirm_by`（等谁），确认前不算进结算，不能修改，只能撤回；退回和撤回都是软删除。同样两个人一次只能有一笔在等。这些都要连着网络才能做，不进离线清单。
-- 锁团后「谁还给谁」照锁团那时的名单，还一笔扣一笔（`afterLock`），不会因为有人只还一部分就换人；还多了的由收到的人退回去。
-- 锁团和解锁都写进时间线。锁团前离线做的改动，连上时会被退回并说明原因，解锁后可以再送一次。
+- What still works: chat (including polls, pins, the album, reports and mutes), everyone's own notification settings and nicknames, repayments (see below), and unlocking by the owner. Deleting an account isn't affected.
+- `access` in `worker/common.ts` blocks this in the backend, for new routes too; only routes that should work on a locked trip pass `open`. `frozen` in `shared/expense.ts` covers repayments that are already recorded, which only the owner can change. Pages always ask `may` in `stores/group.ts` instead of looking at the permissions of `me`.
+- Repayments recorded after locking have to match who owes whom (`confirmBy` in `shared/expense.ts`): if the person paying sends it, the receiver has to confirm; if the receiver records it, it counts right away, and only an amount above what is owed has to be confirmed by the payer; if the owner records it for others or pays someone themselves, it counts right away.
+- `expenses.confirm_by` says who has to confirm. Until then it doesn't count and can't be edited, only withdrawn; sending back and withdrawing are soft deletes. Two people can only have one waiting at a time. All of this needs a connection and never goes into the offline queue.
+- After locking, "who owes whom" keeps the list from that moment and every repayment is taken off it (`afterLock`), so a partial repayment doesn't move anyone else. If someone paid too much, the receiver gives it back.
+- Locking and unlocking go into the history. Changes made offline before locking are refused with the reason once connected, and can be sent again after unlocking.
 
-## 地图与即时位置
+## Map and live locations
 
-- 本人按「分享我的位置」、选 15 分钟／1 小时／8 小时，浏览器再问一次权限，才会开始；没有任何人能替别人打开。每个团分开，只有同团的正式团员看得到。不分享、不给定位权限的人照样能看地图与其他人；没有人分享时地图停在目的地（`src/lib/home.ts`，依团的外币猜）。
-- `places` 表每人每团只有最后一个点，不留路线，也不写进时间线。停止、登出、被登出、离团、删除账号就看不到；到期的由下一次分享或每天的检查（`worker/expire.ts`）清掉。每日备份不含这张表（D1 的时光回溯仍留有旧资料，免费版 7 天、付费版 30 天，属于 Cloudflare 的机制）。
-- 「我正在使用的时候」（`places.mode=1`）：开着同行账时才看得到，直到本人按停止。`ends_at` 是 100 秒的租期，画面开着时每 40 秒送 `POST /places/alive` 续上；关掉、切走或锁屏时送 `POST /places/pause`，大家马上看不到，坐标也清成 0，只留下设定。来不及通知的（没电、断网）等租期到。回来时重新定位才恢复，暂停后不能靠续租恢复。
-- 由哪台装置送位置记在 `places.sid`：最后按分享的那台说了算，那台登出就停。
-- 更新频率在 `shared/place.ts`：走超过 20 公尺而且离上次满 15 秒才送，没走动每 2 分钟送一次，一个人走一整天约一千多次请求。网页在背景或手机锁屏时浏览器会停掉定位，画面会显示是几分钟前的位置。
-- 页面里的地图用 Leaflet，预设是 OpenStreetMap 的公开图片（免费、不用金钥）。[使用条款](https://operations.osmfoundation.org/policies/tiles/)要求：标示来源、带 Referer（只带网址，不带哪一页）、不能预先下载或离线保存，自动测试也不能去读（`test/e2e/map.ts` 用假图片）。它没有保证服务，用量变大要换供应商时，改 `shared/place.ts` 的 `TILES` 与 `public/_headers` 的 `img-src`。对方看得到使用者的 IP 和正在看哪一带的地图，看不到名字与谁在哪里。
+- Sharing only starts when someone taps "Share my location", chooses 15 minutes, 1 hour or 8 hours, and the browser has asked for permission. Nobody can turn it on for someone else. Every trip is separate, and only full members of that trip can see it. People who don't share or don't give permission can still use the map and see others. When nobody shares, the map shows the destination (`src/lib/home.ts` guesses it from the trip's foreign currency).
+- The `places` table only has the last point per person and trip, never a route, and it isn't in the history. It is gone after stopping, signing out, being signed out, leaving the trip or deleting the account; expired ones are removed at the next share or by the daily check (`worker/expire.ts`). The daily backup leaves this table out (D1's Time Travel still has the old data for 7 days on the free plan and 30 days on the paid plan, which is how Cloudflare works).
+- "While using the app" (`places.mode=1`) is visible only while Easy Travel is open, until the person stops it. `ends_at` is a lease of 100 seconds that the open page renews every 40 seconds with `POST /places/alive`. Closing, switching away or locking the screen sends `POST /places/pause`: others stop seeing it right away and the coordinates are set to 0, so only the setting is left. If that can't be sent (no battery, no connection), the lease runs out. It only resumes with a new position; renewing the lease doesn't bring a paused one back.
+- `places.sid` is the device that sends the position: the last one to tap share counts, and signing it out stops sharing.
+- How often is in `shared/place.ts`: it sends after moving more than 20 metres and at least 15 seconds after the last one, and every 2 minutes when not moving. That is a little over a thousand requests for someone who walks all day. Browsers stop positioning in the background and when the phone is locked, so the page says how many minutes old a position is.
+- The map in the page uses Leaflet, with the public tiles of OpenStreetMap by default (free, no key). Their [usage policy](https://operations.osmfoundation.org/policies/tiles/) asks for attribution and a Referer (only the site, not the page), and forbids downloading ahead, saving for offline use and automated tests (`test/e2e/map.ts` uses fake tiles). There is no guaranteed service. To change the provider when usage grows, edit `TILES` in `shared/place.ts` and `img-src` in `public/_headers`. The provider sees the IP address and the area being viewed, but no names or who is where.
 
-## 地图上的地点
+## Places on the map
 
-- 团主和有「管理行程与地图」权限的人（`members.can_spots`，团主在「成员」点那个人设定，预设没有）能在「地图」加、修改、移动、删除地点，不分是谁加的；全团都看得到（`spots` 表：名称、类型、备注、坐标，每团最多 200 个）。放在 `GET /groups/:gid` 的 `group.spots` 里，没网络时名单也看得到。
-- 加地点是把地图移到准星下；也可以贴坐标、Google 地图或 OpenStreetMap 的完整网址（`shared/place.ts` 的 `pointOf`）。分享出来的短网址（maps.app.goo.gl）里没有坐标，读不到。
-- 新增、修改、删除都写进时间线，但只记「移动了位置」，不记坐标：时间线不能删，免得有人不小心标了住家。
+- The owner and people allowed to manage the plan and map (`members.can_spots`, given by the owner under "Members", off at first) can add, edit, move and delete places on the "Map" tab, no matter who added them. Everyone in the trip sees them (the `spots` table: name, type, note, coordinates, 200 per trip at most). They are in `group.spots` of `GET /groups/:gid`, so the list also shows offline.
+- To add one, move the map under the crosshair, or paste coordinates or a full link from Google Maps or OpenStreetMap (`pointOf` in `shared/place.ts`). Short share links (maps.app.goo.gl) contain no coordinates and can't be read.
+- Adding, editing and deleting go into the history, but moving is only recorded as such, without coordinates: the history can't be deleted, and someone might mark their home by accident.
 
-## 选地图供应商
+## Choosing a map provider
 
-- 团主在团的设定选预设（`trip_groups.map`，预设 `osm`），个人可以在地图页或「我的资料」改成自己的（`users.map`，空的就跟着团）。清单在 `shared/maps.ts`。
-- **OpenStreetMap、Google** 可以直接显示在页面里；**高德、百度** 只用来打开地点：它们的条款原则上只给中国大陆使用，海外地图要另外付费申请，也不能把图片拿到它们的程式以外用。用它们打开不用金钥。
-- 坐标一律存 WGS84。高德的「导航」链接不会换算坐标，在中国会偏几百公尺，所以用会换算的「标记」链接，打开后再按导航。Google 的地图图片在中国大陆本来就有偏移，标记会对不准，台湾、香港、澳门和其他国家没有这个问题。
-- 电脑版（900px 以上）地图填满右边，左栏自己滚动；手机上下排。两种用同一份画面，只差在 `src/style.css` 的 `.mapview`。点名单上的地点先在地图上标出来，再点标记才打开内容；地图载入不了时直接打开。
-- Google 用 [Map Tiles API](https://developers.google.com/maps/documentation/tile)：每月前 10 万张免费，超过每 1,000 张 0.60 美元，一定要绑定付款账户。金钥一定会出现在登录后的浏览器里，靠 Google Cloud 的网站限制与每日上限防止盗用。没有金钥、金钥失效或额度用完时，自动换回 OpenStreetMap。不能离线保存，要标示 Google 的标志与资料来源（`src/lib/gmap.ts`）。
-- 图片算张数，所以省着读（`src/lib/gmap.ts`）：换来的通行证存在装置里重复用，图片网址不变，浏览器才会用已经读过的（Google 准许保留一天）；拖动停下来才读，滚轮一路经过的层级不读。通行证按金钥、语言、清晰度、深浅色分开存，图片读不到时会丢掉重换。
-- 深浅色预设跟随系统，个人可以在地图页或「我的资料」固定成浅色或深色（`users.map_look`）。Google 用它自己的样式参数（`styles`），是另一套图片，切换时会重新读；OpenStreetMap 只在画面上换颜色，不用重读。
+- The owner chooses the default in the trip settings (`trip_groups.map`, `osm` at first), and everyone can choose their own on the map page or in "My profile" (`users.map`, empty follows the trip). The list is in `shared/maps.ts`.
+- **OpenStreetMap and Google** can be shown inside the page. **Amap and Baidu** are only used to open a place: their terms are in principle for mainland China only, maps abroad need a separate paid application, and their tiles can't be used outside their own programs. Opening places with them needs no key.
+- Coordinates are always stored as WGS84. Amap's navigation link doesn't convert them and would be hundreds of metres off in China, so the marker link is used, which does; navigation is one tap further. Google's tiles are shifted in mainland China, so markers don't line up there. Taiwan, Hong Kong, Macau and other countries don't have this problem.
+- On a computer (900px and wider) the map fills the right side and the left column scrolls by itself; on phones they are stacked. Both use the same markup and differ only in `.mapview` in `src/style.css`. Tapping a place in the list marks it on the map first, and tapping the marker opens it. If the map can't load, it opens directly.
+- Google uses the [Map Tiles API](https://developers.google.com/maps/documentation/tile): the first 100,000 tiles each month are free, then US$0.60 per 1,000, and a billing account is required. The key is always visible in the browser after signing in, so protect it with the website restriction and a daily limit in Google Cloud. Without a key, or when it stops working or the quota is used up, the map falls back to OpenStreetMap. Tiles can't be saved for offline use, and Google's logo and attribution must be shown (`src/lib/gmap.ts`).
+- Tiles are counted, so they are loaded sparingly (`src/lib/gmap.ts`): the session token is kept on the device and reused so the addresses stay the same and the browser can use what it already has (Google allows keeping tiles for a day). They load once dragging stops, and zoom levels passed with the wheel are skipped. Tokens are kept per key, language, resolution and light or dark, and are replaced when a tile can't be loaded.
+- Light or dark follows the system by default and can be fixed on the map page or in "My profile" (`users.map_look`). Google has its own style options (`styles`), which are different tiles and load again after switching; OpenStreetMap only changes colours in the page.
 
-金钥放在环境变数 `GOOGLE_MAPS_KEY`。
+The key goes in the `GOOGLE_MAPS_KEY` environment variable.
 
-## 检举与禁言
+## Reports and mutes
 
-- 门槛（`shared/report.ts`）：同团其他正式团员 × 团主设定的比例（`trip_groups.report_ratio`，预设 50%），进位，而且至少 2 人。代管成员与被检举的人不算在内；已离团的人检举的不算。所有团员都看得到比例，只有团主能改。
-- 同一个人可以检举同一位团员的好几则讯息，人数只算一个。达到门槛（检举、改比例、有人离团时都会重算）就写上 `members.muted_at`、`mutes` 加一，群聊不能再传讯息、图片、录音，也不能钉选；看讯息、记账、私讯照常。退团再加入也还是禁言。
-- 团主或能管理组员的人可以解除，但不能解除自己的。解除后从零开始算，可以再次被检举禁言。
-- 遮住的条件跟禁言一样：达到门槛时，这一轮被检举的讯息（`flagged()`）同时锁定，本人不能删除，每个人的画面都先遮住（聊天、引用、钉选、相簿），按「显示内容」才看得到；离开画面或切到别的 app 就遮回去（`src/lib/veil.ts`）。没达到之前照常显示，本人也还能删；解除禁言后仍然遮住。禁言期间再检举其他讯息也要达到门槛才遮，解除时还没达到的就结束（`lapsed`）。保存期限照旧，到期一样会清除。
-- 画面、推播、时间线和所有回应都不带检举人；团主与管理组员只看得到理由。
-- 小群：同一套做法，比例由群主设定（`circles.report_ratio`），由群主或管理员解除，禁言只在那个小群有效。记录在 `room_reports`。
-- 私讯只有两个人，没有比例可算：检举一则就成立，那则讯息遮住、对方不能删除，双方都不能再传，直到检举的人撤回；撤回后讯息恢复显示。画面会先说明对方猜得到是谁检举的。
+- The threshold (`shared/report.ts`) is the other full members of the trip × the ratio chosen by the owner (`trip_groups.report_ratio`, 50% at first), rounded up, and at least 2 people. Managed members and the reported person don't count, and neither do reports from people who have left. Every member can see the ratio, but only the owner can change it.
+- Someone can report several messages of the same person but counts only once. When the threshold is reached (checked after a report, a new ratio or someone leaving), `members.muted_at` is set and `mutes` goes up by one. A muted person can't post messages, photos or voice messages in the trip chat, or pin. Reading, expenses and direct messages work as usual. Leaving and joining again doesn't lift it.
+- The owner or anyone who can manage members can lift a mute, except their own. After that counting starts from zero, and the person can be muted again.
+- Messages are hidden under the same condition: when the threshold is reached, the messages reported in this round (`flagged()`) are locked as well. Their author can't delete them, and everyone sees them hidden (chat, quotes, pins, album) until they tap "Show"; leaving the page or switching apps hides them again (`src/lib/veil.ts`). Below the threshold they show as usual and can still be deleted. They stay hidden after the mute is lifted. Other messages reported during a mute need to reach the threshold too, and reports that haven't by the time it is lifted end (`lapsed`). Retention applies as usual.
+- No page, notification, history entry or response says who reported. The owner and people who manage members only see the reasons.
+- Groups work the same way: the group owner sets the ratio (`circles.report_ratio`), the owner or an admin lifts mutes, and a mute only applies to that group. The records are in `room_reports`.
+- A direct message has only two people, so there is no ratio: one report counts right away. The message is hidden, its author can't delete it, and neither side can write until the person who reported withdraws it, which shows the message again. The page says beforehand that the other person can guess who reported.
 
-## 匿名评价
+## Anonymous reviews
 
-- 同团的正式团员可以互相打 1 到 5 颗星并写评论；大家在团员视窗看得到对方在所有团收到的评价，不会标是哪一团，日期只到「天」。
-- 回应里不带作者，只有自己写的会标 `mine`。
+- Full members of the same trip can give each other 1 to 5 stars and a comment. The member dialog shows everyone the reviews someone got in all their trips, without saying which trip, and with the day only.
+- Responses don't include the author; only your own are marked with `mine`.
 
-要反查是谁做的，只能看资料库。撤回和修改都不会盖掉旧记录：`reports.outcome` 是 `withdrawn`、`reviews.ended_at` 有值的就是。
+Who did something can only be looked up in the database. Withdrawing and editing never overwrite the old record: look for `reports.outcome` being `withdrawn`, or a value in `reviews.ended_at`.
 
 ```sql
-SELECT r.id, u.name 检举人, t.name 被检举, r.message_id, r.reason, r.outcome, r.at FROM reports r JOIN users u ON u.id=r.reporter_id JOIN users t ON t.id=r.target_id WHERE r.group_id=1;
-SELECT r.id, u.name 作者, t.name 对象, r.stars, r.body, r.at, r.ended_at FROM reviews r JOIN users u ON u.id=r.author_id JOIN users t ON t.id=r.target_id WHERE r.target_id=1;
+SELECT r.id, u.name reporter, t.name reported, r.message_id, r.reason, r.outcome, r.at FROM reports r JOIN users u ON u.id=r.reporter_id JOIN users t ON t.id=r.target_id WHERE r.group_id=1;
+SELECT r.id, u.name author, t.name subject, r.stars, r.body, r.at, r.ended_at FROM reviews r JOIN users u ON u.id=r.author_id JOIN users t ON t.id=r.target_id WHERE r.target_id=1;
 ```
 
-## 删除账号
+## Deleting an account
 
-「我的资料」最下面。三步：看清楚影响并选新团主、输入密码（有两步验证再加验证码）、打一次账号名称。后端也分两次请求（`worker/routes/close.ts`），没有第二步给的 `step` 就不能删。登录资料、联络方式、备注名、推播都会删除；名字、旧账与讯息留着，`users.deleted_at` 有值就是已删除。
+At the bottom of "My profile", in three steps: see what happens and choose new owners, enter the password (and a code with two-step verification), then type the username once. The backend also takes two requests (`worker/routes/close.ts`), and nothing is deleted without the `step` from the first one. Sign-in data, contact details, nicknames and push notifications are deleted; the name, old expenses and messages stay. A value in `users.deleted_at` means the account was deleted.
 
-## 时间显示
+## Showing times
 
-每个人可选 12 或 24 小时制（`users.clock`，没选过是 24）。资料一律存 24 小时制，画面上的时间都经过 `format.ts` 的 `timeText()`；新画面要显示时间时用 `clock()`、`when()` 或 `at()`，不要自己组字串。
+Everyone can choose the 12 or 24-hour format (`users.clock`, 24 if never chosen). Data is always stored in the 24-hour format, and every time on a page goes through `timeText()` in `format.ts`. In new pages use `clock()`, `when()` or `at()` instead of putting the text together yourself.
 
-## 使用指南
+## User guide
 
-每一页右上角与每个视窗的「?」（`HelpButton.vue`）都会打开指南，直接翻到相关的那一章；对应关系在 `src/lib/guide.ts`，视窗用 `BaseModal` 的 `help`。画面上显示的是 PDF 每一页的图，不直接打开 PDF：手机浏览器打开 PDF 会离开 app，从主画面打开时没有返回键。
+The "?" at the top right of every page and in every dialog (`HelpButton.vue`) opens the guide at the right chapter. `src/lib/guide.ts` says which, and dialogs use `help` on `BaseModal`. The page shows images of the PDF pages instead of opening the PDF: phone browsers leave the app to open one, and there is no back button when it was opened from the home screen.
 
-每种语言各有一份：内容在 `guide/zh-cn.ts`、`zh-tw.ts`、`en.ts`（章节与页数要一样），版面在 `guide/guide.css`。截图里的行程、币别、金额和地图位置在 `guide/trips.ts`：简体和英文去清迈、用马币结算，繁体去大阪、用台币结算；改了金额，内容里提到的数字也要跟着改。画面上看到的是目前语言的那一份。改了画面或功能就更新三份内容，再重新产生（会开临时后端拍那种语言的截图，资料都是虚构的；需要 `pdftoppm` 与 Noto Sans CJK 字型）：
+Each language has its own: the text is in `guide/zh-cn.ts`, `zh-tw.ts` and `en.ts` (with the same chapters and number of pages) and the layout in `guide/guide.css`. The trips, currencies, amounts and map positions in the screenshots are in `guide/trips.ts`: Simplified Chinese and English go to Chiang Mai and settle in MYR, Traditional Chinese goes to Osaka and settles in TWD. If you change an amount, change the numbers in the text too. After changing a page or feature, update all three and build them again (this starts a temporary backend and takes the screenshots in each language with made-up data; it needs `pdftoppm` and the Noto Sans CJK fonts):
 
 ```bash
-npm run build && npm run guide     # 重拍截图；只改文字时用 npm run guide -- --keep；加 en 只做英文
+npm run build && npm run guide     # takes new screenshots; npm run guide -- --keep if only the text changed; add en for English only
 ```
 
-产生的 PDF 与图在 `src/guide/`，要一起提交。`test/i18n.test.ts` 会检查三份的章节一样，而且括起来的按钮名称跟那种语言的画面一样。app 加新语言时，指南也要加一份（`guide/book.ts` 少了会编译不过）。
+The PDFs and images are in `src/guide/` and have to be committed too. `test/i18n.test.ts` checks that all three have the same chapters and that quoted button names match the pages in that language. A new app language needs its own guide (`guide/book.ts` doesn't compile without it).
 
-## 图片
+## Images
 
-都在使用者的浏览器里缩小并重新编码，原图不会上传。一律存成 WebP（品质 85），聊天图片最长边 1600，收据照片 2000；Safari 不会自己产生 WebP，用到时才载入 `@jsquash/webp`。收据的上传也收 JPEG。
+All images are made smaller and encoded again in the browser, and the original is never uploaded. They are stored as WebP (quality 85), chat images up to 1600 pixels on the longest side and receipt photos up to 2000. Safari can't make WebP, so `@jsquash/webp` is loaded when needed. Receipt uploads accept JPEG too.
 
-## 看照片
+## Viewing photos
 
-每个地方点开的都是同一个画面 `PhotosDialog.vue`，一律用 `useViewer()`（`src/lib/viewer.ts`）打开：给它一串图片和从哪一张开始，就能左右滑、按箭头或键盘换张。聊天、钉选、账单与还款的照片、相簿、表单里选好的、待传送和还没同步的、头像都是。以后新加会显示图片的地方也用它，不要另外做视窗。
+Every photo opens in the same dialog, `PhotosDialog.vue`, always through `useViewer()` (`src/lib/viewer.ts`): give it a list of photos and where to start, and swiping, arrows and the keyboard work. This covers chat, pins, expenses and repayments, albums, photos chosen in a form, photos that are queued or not synced yet, and avatars. Use it for new places that show photos instead of making another dialog.
 
-- 清单是函式，看的时候有人加图或删图会跟着变；正在看的那张不见了就看下一张，全部没有了才关。
-- 前面或后面还有没载入的（聊天、相簿）给 `more`，滑到底会自己载入。
-- 被检举的图滑到时一样遮住。
-- 放大用 `ZoomImage.vue`（手势在 `src/lib/zoom.ts`）：双指或点两下只放大图片，页面不动，放大时拖动不会换张；一般页面还是可以双指放大，方便看不清楚字的人。
+- The list is a function, so it follows photos being added or removed while viewing. If the current one disappears the next one is shown, and it only closes when none are left.
+- If more can be loaded before or after (chat, album), pass `more` and it loads at the end.
+- Reported photos are hidden here too.
+- Zooming uses `ZoomImage.vue` (gestures in `src/lib/zoom.ts`): pinching or double tapping only zooms the photo, not the page, and dragging while zoomed in doesn't change the photo. Ordinary pages can still be pinched, for people who have trouble reading.
 
-## 头像
+## Avatars
 
-在「我的资料」上传（选档、拖拉、贴上），浏览器裁成 512 见方的 WebP（选的范围很小就 256）才送出。`users.avatar` 存随机编号，档案是 `avatar/<编号>.webp`；换新的或移除时旧档**马上删除**，不进 `trash`，每日备份也不含头像，还原后找不到档案的会显示名字缩写。看得到的人：自己、同团的人、同小群的人、私讯过的人（`knows()`，`worker/common.ts`）。画面一律用 `<Avatar :id :name />`，编号由 `session.face(id)` 查。加 `open` 就能点开看大图；在按钮或链接里面的不要加，会跟原本的动作打架（例如成员名单要点进成员资料才看得到大图）。
+Uploaded in "My profile" (choose, drop or paste) and cropped in the browser to a 512-pixel square WebP (256 if the chosen area is very small). `users.avatar` has a random id and the file is `avatar/<id>.webp`. When it is replaced or removed, the old file is **deleted right away** and doesn't go to `trash`. The daily backup leaves avatars out, and initials are shown if the file is missing after a restore. Visible to: the person, people in the same trip or group, and people they have exchanged direct messages with (`knows()` in `worker/common.ts`). Always use `<Avatar :id :name />`; `session.face(id)` finds the id. Add `open` to let people tap it for the large view, but not inside a button or link, where it would clash with what that does (in the member list, for example, the large view is only available inside the member's details).
 
-## 离线与同步
+## Offline and syncing
 
-- `src/sw.ts` 存好打开 App 要用的档案，和看过的照片、录音；`src/lib/idb.ts`（IndexedDB）存看过的资料（`cache`）与还没送出的改动（`outbox`）。登出、登录失效或换账号时都会清掉资料；登录失效时未送出的改动会留着，同一个人再登录就补送。
-- `src/stores/sync.ts`：新增、修改、删除账目、收据照片与聊天都先直接送，连不上才排队；一连上就依序补送。App 关着时不会同步（iPhone 不允许），打开就会送。
-- 不会重复：每一项都带唯一编号 `client_key`，后端收过就回传原本那笔。
-- 不会盖掉别人：修改与删除都带版本号，版本不符时抓最新内容比对。改的是不同栏位就自动合并；同一栏位（金额、付款人与分法算同一栏）就存成「要选一边」，由使用者决定。规则在 `shared/expense.ts` 的 `merge`。
-- 检查规则与结算计算在 `shared/`，后端与离线画面用同一份。
+- `src/sw.ts` stores the files needed to open the app, and photos and voice messages that were seen. `src/lib/idb.ts` (IndexedDB) stores data that was seen (`cache`) and changes not sent yet (`outbox`). Signing out, an expired session and switching accounts all clear the data. Unsent changes survive an expired session and are sent once the same person signs in again.
+- `src/stores/sync.ts`: adding, editing and deleting expenses, receipt photos and chat are sent directly first and only queued without a connection, then sent in order once it is back. Nothing syncs while the app is closed (iPhone doesn't allow it); opening it sends everything.
+- No duplicates: each change has a unique `client_key`, and the backend returns the original one if it already has it.
+- Nobody is overwritten: edits and deletions carry a version number, and if it doesn't match, the newest content is fetched and compared. Different fields are merged automatically; for the same field (amount, payer and split count as one) the change is kept as "Choose one" and the person decides. The rules are in `merge` in `shared/expense.ts`.
+- Validation and settling up are in `shared/`, so the backend and the offline pages use the same code.
 
-## 安全
+## Security
 
-- 登录：密码用 scrypt 存；太常见的密码不收；同一来源试同一账号 10 次、试任何账号 60 次就要等 15 分钟；有两步验证与 passkey。登录凭证只存杂凑值，cookie 用 `__Host-` 开头。
-- 来源位址：Cloudflare 版看 `CF-Connecting-IP`；Node 版看连线的位址，设了 `TRUST_PROXY=1` 才看反向代理带来的 `X-Real-IP` 或 `X-Forwarded-For` 最后一个。
-- 权限：每条路由都要登录并确认是不是团员；`test/access.test.ts` 直接从程式取得全部路由，用没登录、外人、已离团、别团团主的身份各打一遍。新增不用登录的路由时，要加进测试里的 `OPEN` 才会过。
-- 写入与即时连线只收自己网站送来的（比对 `Origin`）。上传只收检查过格式的 JPEG、WebP 与录音，每人每天 200 MB。
-- 改密码会登出其他装置，并停掉它们的推播；移出团员时，还没停用的邀请链接会一起停掉。
-- 忘记密码、怀疑被盗：站长在「站长设定 → 用户」按「重设密码」（要先输入站长自己的密码）。对方原本的密码马上失效、所有装置登出，站长拿到一组只显示一次的临时密码。`users.pass_temp` 记它到什么时候有效（3 天）：用它登录后只会拿到 `renew` 的 step，设好新密码（`POST /login/renew`）才算登录。两步验证和 passkey 都不动。每次重设都会写进改动记录，不会记下密码。
-- 站长（`users.admin`）只能在服务器上用 `scripts/admin.ts` 设定，网站上没有接口能改，可以有好几位。站长看不到自己没参加的团。
-- 时间线、入团记录与站长的改动记录有资料库层级的保护，不能修改或删除。
+- Signing in: passwords are stored with scrypt, and very common ones are refused. After 10 tries on the same account or 60 on any account from one source, there is a 15 minute wait. Two-step verification and passkeys are available. Only a hash of the session is stored, and the cookie name starts with `__Host-`.
+- Source address: Cloudflare uses `CF-Connecting-IP`. Node uses the address of the connection, and only looks at `X-Real-IP` or the last entry of `X-Forwarded-For` from the reverse proxy when `TRUST_PROXY=1`.
+- Permissions: every route requires signing in and checks membership. `test/access.test.ts` takes all routes from the code and tries each one signed out, as a stranger, as someone who left and as the owner of another trip. A new route that doesn't need signing in only passes after being added to `OPEN` in that test.
+- Writes and live connections are only accepted from the site itself (by comparing `Origin`). Uploads only accept JPEG, WebP and voice messages whose format was checked, 200 MB per person per day.
+- Changing a password signs out the other devices and stops their notifications. Removing a member also turns off the invitation links they made that are still on.
+- For a forgotten or possibly stolen password, a site admin taps "Reset password" under "Site admin → People" (after entering their own password). The old password stops working right away, all devices are signed out, and the admin gets a temporary password that is shown only once. `users.pass_temp` says how long it works (3 days): signing in with it only gives a step called `renew`, and the person is signed in after setting a new password (`POST /login/renew`). Two-step verification and passkeys stay as they are. Every reset goes into the change log, without the password.
+- Site admins (`users.admin`) can only be set on the server with `scripts/admin.ts`; the site has no way to change it. There can be several. A site admin can't see trips they aren't part of.
+- The history, join records and the site admin change log are protected in the database and can't be edited or deleted.
 
-## 发布新版
+## Releasing a new version
 
-1. 改 `package.json` 的 `version`，推到 `main`，等测试通过。
-2. 打 tag 并推上去：`git tag v1.2.3 && git push origin v1.2.3`。
+1. Change `version` in `package.json`, push to `main` and wait for the tests to pass.
+2. Tag it and push the tag: `git tag v1.2.3 && git push origin v1.2.3`.
 
-`.github/workflows/release.yml` 会建好 amd64 和 arm64 的 Docker 映像，用 `test/docker.sh` 真的架起来试一次（注册、备份、还原），通过后放到 GitHub Releases。
+`.github/workflows/release.yml` builds the Docker images for amd64 and arm64, really sets them up once with `test/docker.sh` (sign up, back up, restore), and publishes them on GitHub Releases if that works.

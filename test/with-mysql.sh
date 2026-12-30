@@ -1,9 +1,9 @@
 #!/bin/bash
-# 开一个临时、独立的 MySQL 来执行指令，结束就删除。不会碰到正式资料库。
-# 用法：test/with-mysql.sh <指令…>；指令里可用 mkdb <名称> 产生空资料库的设定文件
+# Runs a command with a temporary, separate MySQL that is deleted afterwards. It never touches a real database.
+# Usage: test/with-mysql.sh <command…>; inside the command, mkdb <name> creates an empty database and its settings file
 set -e
 T=$(mktemp -d /tmp/etmysql.XXXXXX); chmod 755 "$T"; AS=(); [ "$(id -u)" = 0 ] && { chown nobody "$T"; AS=(setpriv --reuid=nobody --regid=nogroup --clear-groups); }
-cp "$(command -v mysqld || echo /usr/sbin/mysqld)" "$T/mysqld-test"   # 复制一份，避开系统服务专用的路径限制
+cp "$(command -v mysqld || echo /usr/sbin/mysqld)" "$T/mysqld-test"   # Use a copy, because the system limits the original to the paths of its own service
 O=(--no-defaults --datadir="$T/d" --socket="$T/s" --pid-file="$T/p" --skip-networking --mysqlx=OFF --innodb-buffer-pool-size=64M --log-error="$T/err.log" --lc-messages-dir=/usr/share/mysql --plugin-dir=/usr/lib/mysql/plugin --log-bin-trust-function-creators=1)
 "${AS[@]}" "$T/mysqld-test" "${O[@]}" --initialize-insecure || { cat "$T/err.log"; exit 1; }
 "${AS[@]}" "$T/mysqld-test" "${O[@]}" ${MYSQLD_EXTRA:-} & P=$!

@@ -9,6 +9,6 @@ async function go() { await p.action(); emit('close'); }
 <template>
   <BaseModal help="none" :title="title" @close="emit('close')">
     <p>{{ text }}</p>
-    <div class="two"><button type="button" class="btn" @click="emit('close')">{{ tr('取消') }}</button><Btn class="bad" :action="go">{{ yes }}</Btn></div>
+    <div class="two"><button type="button" class="btn" @click="emit('close')">{{ tr('Cancel') }}</button><Btn class="bad" :action="go">{{ yes }}</Btn></div>
   </BaseModal>
 </template>

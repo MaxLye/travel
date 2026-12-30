@@ -16,10 +16,10 @@ const save = (c: string) => ui.run(async () => {
 
 <template>
   <section class="card stack">
-    <div><h2>{{ tr('主题颜色') }}</h2><p class="small mute">{{ tr('只影响你自己看到的画面，换装置登录也会跟着。') }}</p></div>
+    <div><h2>{{ tr('Theme colour') }}</h2><p class="small mute">{{ tr('Only changes what you see. It follows you to other devices.') }}</p></div>
     <div class="sw">
       <button v-for="[n, c] in PRESETS" :key="c" type="button" :class="{ on: c === now }" :aria-pressed="c === now" @click="save(c)"><i :style="{ background: c }"><Icon n="check" /></i>{{ tr(n) }}</button>
-      <label :class="{ on: own }"><i :style="own ? { background: now } : null"><Icon n="check" /></i>{{ tr('自选') }}<input type="color" :value="now" :aria-label="tr('自选颜色')" @input="setTheme(($event.target as HTMLInputElement).value)" @change="save(($event.target as HTMLInputElement).value)"></label>
+      <label :class="{ on: own }"><i :style="own ? { background: now } : null"><Icon n="check" /></i>{{ tr('Custom') }}<input type="color" :value="now" :aria-label="tr('Custom colour')" @input="setTheme(($event.target as HTMLInputElement).value)" @change="save(($event.target as HTMLInputElement).value)"></label>
     </div>
   </section>
 </template>

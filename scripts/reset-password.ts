@@ -1,7 +1,7 @@
-// 忘记密码：产生一组新的临时密码（3 天内有效，登录后要自己设新的），并登出所有装置。站长在网站上也能做（站长设定 → 用户）
-// Node 版：npm run reset-password -- <账号>；Docker：docker compose exec app npm run reset-password -- <账号>
-// Cloudflare 版：npm run cf:reset-password -- <账号> --remote
-// 手机也不见了、没有备用码：再加 --clear-2fa，会同时关掉两步验证并移除所有 passkey
+// Forgotten password: makes a new temporary password (works for 3 days, and a new one must be set after signing in) and signs out every device. A site admin can also do this on the website (Site admin → People)
+// Node: npm run reset-password -- <username>; Docker: docker compose exec app npm run reset-password -- <username>
+// Cloudflare: npm run cf:reset-password -- <username> --remote
+// Lost the phone and has no backup codes: add --clear-2fa, which also turns off two-step verification and removes every passkey
 import { hashPass, loginKey, tempEnd, tempPass } from '../worker/util.ts';
 import { d1 } from './cf.ts';
 
@@ -20,7 +20,7 @@ if (flag === '--remote' || flag === '--local') {
   still = u && await db.get('SELECT 1 x FROM twofa WHERE confirmed=1 AND user_id=?', u.id);
   await db.close();
 }
-if (!found) { console.error('找不到账号'); process.exit(1); }
-console.log(`${found} 的临时密码：${pass}（3 天内有效）`);
-if (still) console.log('这个账号有开两步验证，登录时仍需要验证码或备用码（都没有的话加 --clear-2fa）');
-if (clear) console.log('两步验证与 passkey 已清除');
+if (!found) { console.error('No such account'); process.exit(1); }
+console.log(`${found}’s temporary password: ${pass} (works for 3 days)`);
+if (still) console.log('This account has two-step verification on, so signing in still needs an app code or a backup code (add --clear-2fa if they have neither)');
+if (clear) console.log('Two-step verification and passkeys are cleared');

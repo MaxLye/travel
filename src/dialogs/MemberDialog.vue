@@ -21,11 +21,11 @@ const p = defineProps<{ id: number }>(), emit = defineEmits<{ close: [] }>(), gr
 const m = computed(() => group.member(p.id)), me = computed<Partial<GroupMe>>(() => group.data?.me || {}), self = p.id === session.me!.user.id;
 const now = () => ({ can_expenses: !!m.value.can_expenses, can_members: !!m.value.can_members, can_spots: !!m.value.can_spots }), f = reactive(now());
 async function perm() {
-  if (!await ui.run(() => api('PUT', `/groups/${group.id}/members/${p.id}`, { ...f }))) Object.assign(f, now()); else ui.toast(tr('权限已更新'));
+  if (!await ui.run(() => api('PUT', `/groups/${group.id}/members/${p.id}`, { ...f }))) Object.assign(f, now()); else ui.toast(tr('Permissions updated'));
 }
 function remove() {
   const x = m.value, gid = group.id; emit('close');
-  ui.confirm(tr('把 {name} 移出？', { name: x.name }), x.is_ward ? tr('已有的份额会保留，继续由监护人结算。') : tr('对方的账目会保留并继续计算，但对方看不到团内资料。还没用的邀请链接也会一起停用。'), tr('移出'), async () => { await api('DELETE', `/groups/${gid}/members/${x.id}`); await group.refresh(); });
+  ui.confirm(tr('Remove {name}?', { name: x.name }), x.is_ward ? tr('Their existing shares stay and are still settled by the guardian.') : tr('Their expenses stay and still count, but they will no longer see this trip. Invite links that are still active will be turned off too.'), tr('Remove#person'), async () => { await api('DELETE', `/groups/${gid}/members/${x.id}`); await group.refresh(); });
 }
 const swap = (dialog: Component) => { const x = m.value; emit('close'); ui.open(dialog, { m: x }); }, merged = computed(() => group.members.filter(x => x.status === 'merged' && x.guardian_id === p.id));
 </script>
@@ -33,31 +33,31 @@ const swap = (dialog: Component) => { const x = m.value; emit('close'); ui.open(
 <template>
   <BaseModal help="members" :title="m.name" @close="emit('close')">
     <Avatar v-if="session.face(id)" :id="id" open class="bigface" :name="m.name" />
-    <div v-if="!self" class="row between"><span class="small mute">{{ m.own ? tr('原名：{name}', { name: m.own }) : tr('认不出是谁？可以取一个只有你看得到的名字。') }}</span><button type="button" class="btn sm" @click="swap(AliasDialog)">{{ m.own ? tr('修改备注名') : tr('加备注名') }}</button></div>
+    <div v-if="!self" class="row between"><span class="small mute">{{ m.own ? tr('Original name: {name}', { name: m.own }) : tr('Not sure who this is? Add a nickname only you can see.') }}</span><button type="button" class="btn sm" @click="swap(AliasDialog)">{{ m.own ? tr('Edit nickname') : tr('Add nickname') }}</button></div>
     <template v-if="m.is_ward">
-      <p>{{ tr('代管成员，费用由{name}结算。', { name: group.nm(m.guardian_id!) }) }}</p><p class="small mute">{{ tr('{at} 由 {name} 加入', { at: when(m.joined_at!), name: group.real(m.added_by!) }) }}</p>
+      <p>{{ tr('Managed member. Costs are settled by {name}.', { name: group.nm(m.guardian_id!) }) }}</p><p class="small mute">{{ tr('{at} · added by {name}', { at: when(m.joined_at!), name: group.real(m.added_by!) }) }}</p>
       <template v-if="group.may.members">
-        <button type="button" class="btn main" @click="swap(ConvertDialog)">{{ tr('转成正式成员') }}</button><p class="small mute">{{ tr('他自己注册并加入这个团之后，可以把旧账转到他的账号。') }}</p>
-        <div class="two"><button type="button" class="btn bad" @click="remove">{{ tr('移出这个团') }}</button><button type="button" class="btn" @click="swap(WardDialog)">{{ tr('修改') }}</button></div>
+        <button type="button" class="btn main" @click="swap(ConvertDialog)">{{ tr('Convert to full member') }}</button><p class="small mute">{{ tr('Once they sign up and join this trip, you can move their past expenses to their own account.') }}</p>
+        <div class="two"><button type="button" class="btn bad" @click="remove">{{ tr('Remove from trip') }}</button><button type="button" class="btn" @click="swap(WardDialog)">{{ tr('Edit') }}</button></div>
       </template>
     </template>
     <template v-else>
-      <RouterLink v-if="!self" class="btn main" :to="`/dm/${m.id}`"><Icon n="chat" />{{ tr('私讯') }}</RouterLink>
-      <div class="list"><button type="button" class="ratebtn" @click="swap(ReviewsDialog)"><div class="grow"><template v-if="m.rated"><Stars :n="m.stars!" /> <b class="num">{{ m.stars!.toFixed(1) }}</b> <span class="small mute">{{ tr('{n} 则评价', { n: m.rated }) }}</span></template><span v-else class="mute">{{ tr('还没有人评价') }}</span></div><span class="btn sm">{{ self || !group.may.edit ? tr('查看') : tr('看评价和打分') }}</span></button></div>
-      <div v-if="m.muted" class="row between keepbar" style="margin:0"><span>{{ tr('禁言中，暂时不能在群聊发言。') }}</span><button v-if="!self" type="button" class="btn sm" @click="swap(ReportDialog)">{{ me.can_members ? tr('处理') : tr('查看') }}</button></div>
+      <RouterLink v-if="!self" class="btn main" :to="`/dm/${m.id}`"><Icon n="chat" />{{ tr('Direct messages') }}</RouterLink>
+      <div class="list"><button type="button" class="ratebtn" @click="swap(ReviewsDialog)"><div class="grow"><template v-if="m.rated"><Stars :n="m.stars!" /> <b class="num">{{ m.stars!.toFixed(1) }}</b> <span class="small mute">{{ tr('{n} review || {n} reviews', { n: m.rated }) }}</span></template><span v-else class="mute">{{ tr('No reviews yet') }}</span></div><span class="btn sm">{{ self || !group.may.edit ? tr('View') : tr('Reviews and rating') }}</span></button></div>
+      <div v-if="m.muted" class="row between keepbar" style="margin:0"><span>{{ tr('Muted. Can’t post in the group chat for now.') }}</span><button v-if="!self" type="button" class="btn sm" @click="swap(ReportDialog)">{{ me.can_members ? tr('Review') : tr('View') }}</button></div>
       <section class="stack">
-        <h3>{{ tr('联络方式') }}</h3>
+        <h3>{{ tr('Contact details') }}</h3>
         <div v-if="m.contacts?.length" class="list">
-          <div v-for="(c, i) in m.contacts" :key="i"><div class="grow"><div class="small mute">{{ ctName(c) }}</div>{{ c.value }}</div><a v-if="ctHref(c)" class="btn sm" :href="ctHref(c)" target="_blank" rel="noopener noreferrer">{{ tr('打开') }}</a><button type="button" class="btn sm" @click="ui.copy(c.value)">{{ tr('复制') }}</button></div>
+          <div v-for="(c, i) in m.contacts" :key="i"><div class="grow"><div class="small mute">{{ ctName(c) }}</div>{{ c.value }}</div><a v-if="ctHref(c)" class="btn sm" :href="ctHref(c)" target="_blank" rel="noopener noreferrer">{{ tr('Open') }}</a><button type="button" class="btn sm" @click="ui.copy(c.value)">{{ tr('Copy') }}</button></div>
         </div>
-        <p v-else class="mute">{{ self ? tr('你还没有填写联络方式。') : tr('对方还没有填写。') }}</p>
-        <RouterLink v-if="self" class="btn" to="/me">{{ tr('编辑我的联络方式') }}</RouterLink>
-        <button v-else-if="m.contacts?.length" type="button" class="btn" @click="download(`${m.name}.vcf`, vcards([m as Member]), 'text/vcard')">{{ tr('存成联络人档案') }}</button>
+        <p v-else class="mute">{{ self ? tr('You haven’t added any contact details yet.') : tr('They haven’t added any yet.') }}</p>
+        <RouterLink v-if="self" class="btn" to="/me">{{ tr('Edit my contact details') }}</RouterLink>
+        <button v-else-if="m.contacts?.length" type="button" class="btn" @click="download(`${m.name}.vcf`, vcards([m as Member]), 'text/vcard')">{{ tr('Save as contact file') }}</button>
       </section>
-      <section v-if="group.may.owner && !m.owner" class="card"><h3>{{ tr('权限') }}</h3><label class="check"><input v-model="f.can_expenses" type="checkbox" @change="perm">{{ tr('管理所有人的账目与汇率') }}</label><label class="check"><input v-model="f.can_members" type="checkbox" @change="perm">{{ tr('管理组员（邀请与移除）') }}</label><label class="check"><input v-model="f.can_spots" type="checkbox" @change="perm">{{ tr('管理行程与地图（新增、修改与删除）') }}</label></section>
-      <section v-if="m.joins?.length || merged.length"><h3>{{ tr('加入记录') }}</h3><p v-for="(j, i) in m.joins" :key="i" class="small mute">{{ when(j.at) }} · {{ tr(j.method === 'qr' ? '{name} 的 QR code（邀请 #{id}）' : '{name} 的链接（邀请 #{id}）', { name: group.real(j.inviter_id), id: j.invite_id }) }}</p><p v-for="x in merged" :key="x.id" class="small mute">{{ when(x.ended_at!) }} · {{ tr('由代管成员「{name}」转成正式成员', { name: x.name }) }}</p></section>
-      <button v-if="!self && !m.muted" type="button" class="btn" @click="swap(ReportDialog)"><Icon n="flag" />{{ tr('检举') }}</button>
-      <button v-if="!self && !m.owner && (group.may.owner || (group.may.members && !m.can_expenses && !m.can_members && !m.can_spots))" type="button" class="btn bad" @click="remove">{{ tr('移出这个团') }}</button>
+      <section v-if="group.may.owner && !m.owner" class="card"><h3>{{ tr('Permissions') }}</h3><label class="check"><input v-model="f.can_expenses" type="checkbox" @change="perm">{{ tr('Manage everyone’s expenses and rates') }}</label><label class="check"><input v-model="f.can_members" type="checkbox" @change="perm">{{ tr('Manage members (invite and remove)') }}</label><label class="check"><input v-model="f.can_spots" type="checkbox" @change="perm">{{ tr('Manage the plan and map (add, edit and delete)') }}</label></section>
+      <section v-if="m.joins?.length || merged.length"><h3>{{ tr('How they joined') }}</h3><p v-for="(j, i) in m.joins" :key="i" class="small mute">{{ when(j.at) }} · {{ tr(j.method === 'qr' ? '{name}’s QR code (invitation #{id})' : '{name}’s link (invitation #{id})', { name: group.real(j.inviter_id), id: j.invite_id }) }}</p><p v-for="x in merged" :key="x.id" class="small mute">{{ when(x.ended_at!) }} · {{ tr('Converted from managed member “{name}”', { name: x.name }) }}</p></section>
+      <button v-if="!self && !m.muted" type="button" class="btn" @click="swap(ReportDialog)"><Icon n="flag" />{{ tr('Report') }}</button>
+      <button v-if="!self && !m.owner && (group.may.owner || (group.may.members && !m.can_expenses && !m.can_members && !m.can_spots))" type="button" class="btn bad" @click="remove">{{ tr('Remove from trip') }}</button>
     </template>
   </BaseModal>
 </template>

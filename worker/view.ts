@@ -1,4 +1,4 @@
-// 一个团的全部资料与算好的数字：打开团、登记还款时都用这里
+// Everything about one trip and the numbers worked out from it, used for opening a trip and recording repayments
 import { groupView } from '../shared/expense.ts';
 import { photosEnd } from '../shared/keep.ts';
 import { now, rows as lists } from './util.ts';
@@ -7,7 +7,7 @@ import type { ChatPush, Contact, Expense, Group, GroupData, Join, Member, PlanIt
 import type { Access } from './common.ts';
 import type { Ctx } from './types.ts';
 
-export const CHAT_PUSH: ChatPush[] = ['mention', 'all', 'off']; // members.notify_chat 存的是这里的位置：0 只有 @ 到我、1 全部、2 完全不收
+export const CHAT_PUSH: ChatPush[] = ['mention', 'all', 'off']; // members.notify_chat stores a position in this list: 0 only mentions, 1 everything, 2 nothing
 export const EXP_COLS = 'id,kind,title,place,date,amount,currency,payer_id,note,version,created_by,created_at,updated_at,split,time,confirm_by';
 export async function loadView(c: Ctx, a: Access): Promise<GroupData> {
   const { user, db } = c.var, gid = a.g.id, t = now();
@@ -25,10 +25,10 @@ export async function loadView(c: Ctx, a: Access): Promise<GroupData> {
     db.q<Spot>('SELECT id,user_id,name,kind,note,lat,lng FROM spots WHERE group_id=? ORDER BY id', gid),
     db.q<PlanItem>('SELECT id,user_id,day,time,title,note,spot_id FROM plans WHERE group_id=? ORDER BY id', gid),
   ]));
-  // g、members、expenses 读出来时栏位还不齐（rates 还是文字），下面几行补上
-  g.spots = spots; g.plans = plans; // 放在 group 里，离线改账目重算时才会跟着留下
-  g.live_until = live.until; // 有人在分享位置，最晚到几点
-  g.rates = JSON.parse(g.rates as unknown as string); g.photos_soon = !!due && due.base === g.end_date; g.photos_until = g.photos_soon ? due.due : g.end_date && photosEnd(g.end_date); // 图片哪一天自动删除
+  // g, members and expenses are still incomplete when read (rates is still text); the next lines fill them in
+  g.spots = spots; g.plans = plans; // Kept inside group so it is still there when balances are worked out again offline
+  g.live_until = live.until; // Someone is sharing their location; until when at the latest
+  g.rates = JSON.parse(g.rates as unknown as string); g.photos_soon = !!due && due.base === g.end_date; g.photos_until = g.photos_soon ? due.due : g.end_date && photosEnd(g.end_date); // The day photos are deleted automatically
   const by = new Map<number, Member>(members.map(m => [m.id, Object.assign(m, { contacts: [], joins: [], owner: m.id === g.owner_id })]));
   for (const r of rated) Object.assign(by.get(r.id)!, { stars: Math.round(Number(r.a) * 10) / 10, rated: r.n });
   for (const { user_id, ...x } of contacts) by.get(user_id)!.contacts.push(x);

@@ -1,4 +1,4 @@
-// 对正式版执行 wrangler 指令：npm run cf -- d1 time-travel info easy-travel
+// Runs a wrangler command on the live site: npm run cf -- d1 time-travel info easy-travel
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT } from './cf.ts';

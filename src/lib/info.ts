@@ -1,27 +1,27 @@
-// 公开的说明页：[标题, 每一段]。内容要跟系统实际做的事一致，改了保存期限或加了新的外部服务，这里也要改。
-// 架设的人可以照自己的情况改写（同时改 shared/i18n 的翻译）；KEEP 那一段会照环境变数的保存期限写
+// The public pages: [title, paragraphs]. They must match what the system really does, so update them when retention changes or a new outside service is added.
+// People hosting it can rewrite them for their own site (and the translations in shared/i18n); the KEEP paragraph follows the retention settings
 export type Page = 'about' | 'privacy' | 'terms';
 export const KEEP = 'keep';
-export const SOURCE = 'https://github.com/MaxLye/travel'; // 改过程式再架设的话，照 AGPL 授权要换成放你那份原始码的网址
-export const TITLE: Record<Page, string> = { about: '关于同行账', privacy: '隐私说明', terms: '使用条款' };
+export const SOURCE = 'https://github.com/MaxLye/travel'; // If you host a modified version, the AGPL asks you to change this to the address of your own source code
+export const TITLE: Record<Page, string> = { about: 'About Easy Travel', privacy: 'Privacy', terms: 'Terms of use' };
 export const TEXT: Record<Page, [string, string[]][]> = {
   about: [
-    ['一起旅行，账目清清楚楚', ['同行账是给一起旅行的人用的分账网站。谁先付了钱、谁一起分、最后谁该还谁，打开就看得到，不用旅行结束后再对着一堆收据算。']],
-    ['怎么用', ['1. 建立一个团，用链接或 QR code 邀请同行的人。', '2. 每个人把自己付过的钱记进来，勾选谁一起分。可以平均分、按比例分，也可以按实际金额分。', '3. 旅行结束时，系统会算出转账次数最少的还款方式。']],
-    ['不同国家的钱', ['每个团可以用自己的主要币别，再加上当地的币别和汇率。每笔账都保留原本的金额，同时换算成主要币别。']],
-    ['带小孩或长辈', ['不会自己用手机的家人可以加成代管成员，照样一起分账，应付的钱算在监护人名下。']],
-    ['不只是记账', ['团里可以聊天、传照片和收据、标出酒店和集合点；需要会合时，也可以自己决定要不要分享位置、分享多久。没有网络时照样能记，连上后会自动补送。']],
-    ['谁在管理这个网站', ['同行账是开放原始码的软件，谁都可以自己架设一个。这个网站由架设的人管理，资料也由对方保管。']],
+    ['Travel together, keep the bills clear', ['Easy Travel is a bill-splitting site for people who travel together. See who paid, who shares each cost and who owes whom at any time, with no pile of receipts to sort through after the trip.']],
+    ['How it works', ['1. Create a trip and invite your companions with a link or QR code.', '2. Everyone records what they paid and ticks who shares it. Split equally, by ratio or by exact amount.', '3. When the trip ends, the site works out how to settle up with the fewest transfers.']],
+    ['Different currencies', ['Each trip has its own main currency, plus local currencies and their rates. Every expense keeps its original amount and is also converted to the main currency.']],
+    ['Children and older relatives', ['Family members who don’t use a phone can join as managed members. They still share costs, and what they owe counts under their guardian.']],
+    ['More than bookkeeping', ['Chat, share photos and receipts, and mark hotels and meeting points. When you need to meet up, you decide whether to share your location and for how long. You can keep recording offline, and it syncs once you’re back online.']],
+    ['Who runs this site', ['Easy Travel is open-source software that anyone can host. This site is run by whoever set it up, and they hold its data.']],
   ],
   privacy: [
-    ['我们保存什么', ['你的账号、名字、头像和你自己填的联络方式；密码只保存加密后的结果，没有人看得到原本的密码。', '你在团里记的账目、收据照片、行程和地点，以及聊天的文字、图片、录音和投票。', '你开启推播时，浏览器给的通知地址。']],
-    ['谁看得到', ['同团的人看得到你的名字、联络方式和团里的内容；私讯和小群只有里面的人看得到。', '位置只在你自己开启分享时给同团的人看，停止分享后就删除。', '讯息在传送时有加密，但不是端对端加密：管理服务器的人为了维护或处理检举，技术上有办法看到。', '站长在网站上只看得到大家的名字和登录账号，用来帮忘记密码的人重设。']],
-    ['保存多久', [KEEP, '有开启每日备份的话，备份保留 14 天。', '你可以随时在「我的资料」删除账号。登录资料和联络方式会马上删除；名字和共同的账目会留着，其他人的账才对得上。']],
-    ['会用到的外部服务', ['打开地图时，你的浏览器会向 OpenStreetMap 或 Google 地图读取图片。推播经由你的浏览器厂商送出。这些服务会看到你的 IP 地址，各自有自己的隐私政策。']],
-    ['Cookie', ['登录需要 cookie，不能关闭。网站不放广告，也不会追踪你。']],
+    ['What we store', ['Your username, name, photo and any contact details you add. Passwords are stored only as a one-way hash, so nobody can see the original.', 'The expenses, receipt photos, plans and places you add to a trip, and the text, pictures, voice messages and polls in chats.', 'The notification address your browser provides if you turn on push.']],
+    ['Who can see it', ['People on the same trip see your name, contact details and what’s in the trip. Private chats and small groups are visible only to the people in them.', 'Your location is shown to your trip only while you choose to share it, and is deleted when you stop.', 'Messages are encrypted in transit but not end-to-end: whoever runs the server could technically see them for maintenance or to handle reports.', 'On the site itself, the site admin only sees everyone’s name and username, to help people who forgot their password.']],
+    ['How long we keep it', [KEEP, 'If daily backups are turned on, they are kept for 14 days.', 'You can delete your account at any time in “My profile”. Sign-in and contact details are deleted at once. Your name and shared expenses stay so everyone else’s totals still add up.']],
+    ['Outside services', ['When you open a map, your browser loads images from OpenStreetMap or Google Maps. Push notifications go through your browser’s vendor. These services see your IP address and have their own privacy policies.']],
+    ['Cookie', ['Signing in needs a cookie, which can’t be turned off. The site has no ads and doesn’t track you.']],
   ],
   terms: [
-    ['使用同行账', ['请只记录真实的账目，不要上传违法、骚扰或侵犯别人隐私的内容。被检举到一定比例的人会被禁言。', '分账结果根据大家填的资料计算，转账前请自己再核对一次。同行账不经手团员之间的钱。', '网站不保证永远不中断，重要的账目请自己另外留一份。']],
-    ['删除账号', ['你可以随时在「我的资料」删除账号。']],
+    ['Using Easy Travel', ['Record only real expenses. Don’t upload anything illegal, abusive or that invades someone’s privacy. People reported by enough members are muted.', 'Results are calculated from what everyone enters, so check them before you transfer. Easy Travel never handles money between members.', 'The site may be down at times. Keep your own copy of anything important.']],
+    ['Delete account', ['You can delete your account at any time in “My profile”.']],
   ],
 };

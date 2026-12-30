@@ -1,4 +1,4 @@
-// Web Push：内容加密（RFC 8291）与发送者签章（VAPID）
+// Web Push: encrypted content (RFC 8291) and sender signature (VAPID)
 import crypto from 'node:crypto';
 import { FIRST, toLang, translate } from '../shared/i18n/index.ts';
 import { ints } from './util.ts';
@@ -14,7 +14,7 @@ export type Payload = (t: T, nick: Nick, uid: number) => { title: string; body: 
 const b64 = (s: string) => Buffer.from(s, 'base64url');
 const hkdf = (salt: Buffer, ikm: Buffer, info: Buffer | string, len: number) => Buffer.from(crypto.hkdfSync('sha256', ikm, salt, info, len));
 
-// 只允许各浏览器官方推播服务，避免服务器被用来连任意网址
+// Only the official push services of the browsers, so the server cannot be made to call any address
 export const PUSH_HOST = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/;
 
 export function encrypt(sub: Pick<Sub, 'p256dh' | 'auth'>, text: string) {
@@ -39,8 +39,8 @@ export async function sendPush(sub: Sub, text: string, vapid: Vapid) {
   await r.body?.cancel();
   return r.status;
 }
-// 在背景寄出，不让使用者等；已失效的装置会自动移除。payload(t) 用收件人的语言各产生一份
-// payload(t, nick, uid)：t 依收件人的语言翻译；nick(编号, 名字) 换成收件人自己取的备注名，about 要列出会用到的编号；uid 是收件人
+// Sent in the background so users do not wait; devices that no longer work are removed. payload(t) is built once per language of the receivers
+// payload(t, nick, uid): t translates into the receiver's language; nick(id, name) gives the nickname the receiver chose, and about lists the ids it needs; uid is the receiver
 export function push(c: Job, userIds: number[], payload: Payload, about: number[] = []) {
   const { db } = c.var, ids = [...new Set(userIds)];
   if (!ids.length || !c.env.VAPID_PRIVATE_KEY) return;

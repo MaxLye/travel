@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 按下后执行 action，完成前不能重复按；失败会显示原因
+// Runs action when pressed and cannot be pressed again until it finishes; shows the reason if it fails
 import { ref } from 'vue';
 import { useUi } from '../stores/ui.ts';
 const p = defineProps<{ action: () => unknown }>(), busy = ref(false), ui = useUi();

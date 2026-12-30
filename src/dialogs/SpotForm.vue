@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 新增或修改团标的地点。at：新地点的位置；spot：要修改的那个
+// Add or edit a marked place. at: the position of a new one; spot: the one to edit
 import { reactive } from 'vue';
 import { KINDS } from '../../shared/place.ts';
 import ActForm from '../components/ActForm.vue';
@@ -18,12 +18,12 @@ async function save() {
 </script>
 
 <template>
-  <BaseModal help="map" keep="ask" :title="spot ? tr('修改地点') : tr('加地点')" @close="emit('close')">
-    <ActForm :action="save" :submit="spot ? tr('保存') : tr('加到地图上')">
-      <label class="f">{{ tr('地点名称') }}<input v-model="f.name" name="name" required maxlength="60" :placeholder="tr('例如：酒店、集合的车站')"></label>
-      <div class="f"><span id="spotkind">{{ tr('类型') }}</span><div class="kinds" role="radiogroup" aria-labelledby="spotkind"><button v-for="([t, i], k) in KINDS" :key="k" type="button" role="radio" :aria-checked="f.kind === k" :class="{ on: f.kind === k }" @click="f.kind = k"><Icon :n="i" />{{ tr(t) }}</button></div></div>
-      <label class="f">{{ tr('备注（选填）') }}<textarea v-model="f.note" name="note" rows="2" maxlength="300" :placeholder="tr('例如：早上 8 点在大门口')"></textarea></label>
-      <p v-if="!spot" class="small mute">{{ tr('团里的人都看得到，时间线也会留下记录。') }}</p>
+  <BaseModal help="map" keep="ask" :title="spot ? tr('Edit place') : tr('Add place')" @close="emit('close')">
+    <ActForm :action="save" :submit="spot ? tr('Save') : tr('Add to map')">
+      <label class="f">{{ tr('Place name') }}<input v-model="f.name" name="name" required maxlength="60" :placeholder="tr('e.g. hotel, station to meet at')"></label>
+      <div class="f"><span id="spotkind">{{ tr('Type') }}</span><div class="kinds" role="radiogroup" aria-labelledby="spotkind"><button v-for="([t, i], k) in KINDS" :key="k" type="button" role="radio" :aria-checked="f.kind === k" :class="{ on: f.kind === k }" @click="f.kind = k"><Icon :n="i" />{{ tr(t) }}</button></div></div>
+      <label class="f">{{ tr('Note (optional)') }}<textarea v-model="f.note" name="note" rows="2" maxlength="300" :placeholder="tr('e.g. 8 am at the main entrance')"></textarea></label>
+      <p v-if="!spot" class="small mute">{{ tr('Everyone in the trip can see it, and the history keeps a record.') }}</p>
     </ActForm>
   </BaseModal>
 </template>

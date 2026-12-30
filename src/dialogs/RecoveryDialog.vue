@@ -6,4 +6,4 @@ defineProps<{ codes: string[] }>();
 const emit = defineEmits<{ close: [] }>();
 </script>
 
-<template><BaseModal help="me" keep="lock" :title="tr('新的备用码')" @close="emit('close')"><RecoveryCodes :codes="codes" /><button type="button" class="btn main" @click="emit('close')">{{ tr('我存好了') }}</button></BaseModal></template>
+<template><BaseModal help="me" keep="lock" :title="tr('New backup codes')" @close="emit('close')"><RecoveryCodes :codes="codes" /><button type="button" class="btn main" @click="emit('close')">{{ tr('I’ve saved them') }}</button></BaseModal></template>

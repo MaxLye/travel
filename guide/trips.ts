@@ -1,10 +1,10 @@
-// 截图里虚构的行程用什么钱、在哪里。zh-cn、en 去清迈，用马币结算；zh-tw 去大阪，用台币结算
+// Which money the made-up trips use and where they go. zh-cn and en go to Chiang Mai and settle in ringgit; zh-tw goes to Osaka and settles in New Taiwan dollars
 export interface Trip {
-  base: string; cur: string; rate: number; today: number; // 结算币别、当地的钱、团里用的汇率（1 base 换多少 cur）、「加币别」时自动填入的汇率
-  cost: Record<'ride' | 'stay' | 'dinner' | 'massage' | 'coffee' | 'tuk' | 'fruit' | 'rice' | 'ferry', string>; // 每一笔多少当地的钱
-  fixed: string; repay: string; // tuk 那一笔后来改成多少；登记还款的金额（结算币别）
-  spots: [stay: [lat: number, lng: number], meet: [lat: number, lng: number], food: [lat: number, lng: number]]; friends: [[lat: number, lng: number], [lat: number, lng: number]]; // 地图上的地点、分享位置的两个人
-  sight: string; // 聊天照片里的建筑（SVG）
+  base: string; cur: string; rate: number; today: number; // Base currency, local money, the trip's rate (how much cur for 1 base), and the rate filled in by "Add currency"
+  cost: Record<'ride' | 'stay' | 'dinner' | 'massage' | 'coffee' | 'tuk' | 'fruit' | 'rice' | 'ferry', string>; // The amount of each expense in local money
+  fixed: string; repay: string; // What the tuk expense is changed to; the amount of the recorded repayment (base currency)
+  spots: [stay: [lat: number, lng: number], meet: [lat: number, lng: number], food: [lat: number, lng: number]]; friends: [[lat: number, lng: number], [lat: number, lng: number]]; // Places on the map, and the two people sharing their location
+  sight: string; // The building in the chat photo (SVG)
 }
 export const CHIANGMAI: Trip = {
   base: 'MYR', cur: 'THB', rate: 8, today: 8.01, cost: { ride: '400', stay: '3600', dinner: '800', massage: '600', coffee: '240', tuk: '160', fruit: '80', rice: '120', ferry: '500' }, fixed: '180', repay: '50',

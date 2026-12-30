@@ -1,9 +1,9 @@
-// Node 版用的 MySQL：介面与 worker/util.ts 的 makeDb 相同，路由程序不用分辨两者。表的说明写在 migrations/0001_init.sql
+// MySQL for the Node edition: the same interface as makeDb in worker/util.ts, so the routes do not need to know which one they have. The tables are explained in migrations/0001_init.sql
 import mysql, { type Pool, type PoolConnection, type PoolOptions, type ResultSetHeader, type RowDataPacket } from 'mysql2/promise';
 import { fill } from '../worker/util.ts';
 import type { Arg, MysqlDb, Result, Stmt } from '../worker/types.ts';
 
-// 一般文字：区分大小写与重音；登录账号不分大小写；token 等只有英数字
+// Ordinary text is case and accent sensitive; usernames ignore case; tokens and the like are plain ASCII
 const U = 'CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin', A = 'CHARACTER SET ascii COLLATE ascii_bin';
 export const TABLES = {
   users: `id BIGINT AUTO_INCREMENT PRIMARY KEY, login VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci NOT NULL,
@@ -69,7 +69,7 @@ export const TABLES = {
   auth_steps: `token_hash CHAR(64) ${A} PRIMARY KEY, kind VARCHAR(20) ${A} NOT NULL, user_id BIGINT, data VARCHAR(500) ${A} NOT NULL DEFAULT '', expires_at BIGINT NOT NULL, KEY(expires_at), FOREIGN KEY(user_id) REFERENCES users(id)`,
 };
 
-type Filled = ReturnType<typeof fill>; // 这里的 Stmt 实际上是 [SQL, 参数]
+type Filled = ReturnType<typeof fill>; // A Stmt here is really [SQL, arguments]
 export async function openDb(config: PoolOptions, { schema = true } = {}): Promise<MysqlDb & { pool: Pool }> {
   const pool = mysql.createPool({ ...config, charset: 'utf8mb4_0900_bin', connectionLimit: 10, supportBigNumbers: true, enableKeepAlive: true });
   if (schema) try { await setup(pool); } catch (e) { await pool.end(); throw e; }
@@ -94,13 +94,13 @@ export async function openDb(config: PoolOptions, { schema = true } = {}): Promi
 
 async function setup(pool: Pick<Pool, 'execute'> & { query(sql: string): Promise<[RowDataPacket[], unknown]> }) {
   for (const [t, cols] of Object.entries(TABLES)) await pool.query(`CREATE TABLE IF NOT EXISTS ${t}(${cols}) ENGINE=InnoDB DEFAULT ${U}`);
-  // 以后要加栏位：先用 SHOW COLUMNS 看有没有，没有才 ALTER TABLE，旧的资料库启动时就会自己补上
-  // 记录只能新增：账目异动、入团记录与站长的改动不可修改或删除
+  // To add a column later: check with SHOW COLUMNS first and ALTER TABLE only if it is missing, so existing databases catch up when they start
+  // Records can only be added: expense changes, joins and site admin actions cannot be edited or deleted
   try {
     for (const t of ['activity', 'joins', 'admin_log']) for (const w of ['UPDATE', 'DELETE'])
       await pool.query(`CREATE TRIGGER IF NOT EXISTS ${t}_no_${w.toLowerCase()} BEFORE ${w} ON ${t} FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='${t} is append-only'`);
   } catch (e) {
     if ((e as NodeJS.ErrnoException).errno !== 1419) throw e;
-    console.warn('注意：MySQL 账号没有建立触发器的权限，时间线的防改保护尚未启用');
+    console.warn('Warning: this MySQL user may not create triggers, so the history is not protected against changes yet');
   }
 }

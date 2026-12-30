@@ -1,4 +1,4 @@
-// src/sw.ts：离线外壳。换版途中档案没到齐时要继续用旧版，不能变成空白画面
+// src/sw.ts: the offline shell. If files are missing halfway through an update, keep the old version instead of a blank page
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -23,19 +23,19 @@ function world() {
   w.caches = caches; w.files = () => [...(stores.get('shell-v6') || new Map()).keys()].map(k => k.replace(O, '')).sort(); return w;
 }
 const code = (await transformWithOxc(fs.readFileSync('src/sw.ts', 'utf8'), 'sw.ts')).code;
-test('离线外壳：换版、部署到一半、没网络', async () => {
+test('offline shell: updating, a half-finished deploy, no network', async () => {
   const w = world(); w.site = { '/': () => page(html('a1.js')), '/assets/a1.js': () => js('one'), '/logo-192.png': () => js('x'), '/assets/enc.wasm': () => js('wasm') };
   await w.fire('install'); await w.fire('activate'); assert.deepEqual(w.files(), ['/', '/assets/a1.js', '/logo-192.png']);
   await w.go('/assets/enc.wasm', 'cors'); w.online = false; assert.equal(await w.go('/g/1/chat'), html('a1.js')); assert.equal(await w.go('/assets/a1.js', 'no-cors'), 'one'); assert.equal(await w.go('/assets/enc.wasm', 'cors'), 'wasm');
-  // Cloudflare 每次塞不同内容进网页，不算换版，已存的档案要留着
+  // Cloudflare adds something different to the page every time; that is not a new version and stored files stay
   w.online = true; w.site['/'] = () => page(html('a1.js', '<!-- ' + Math.random() + ' -->')); await w.go('/'); assert.ok(w.files().includes('/assets/enc.wasm'));
-  // 部署到一半：新首页到了，程序档却回 404、或回成首页 → 继续用旧版，也不会存到错的
+  // Halfway through a deploy: the new home page is there but scripts return 404 or the home page → keep the old version and never store the wrong thing
   w.site['/'] = () => page(html('b2.js')); assert.match(await w.go('/'), /a1\.js/); w.site['/assets/b2.js'] = () => page(html('b2.js')); assert.match(await w.go('/me'), /a1\.js/); assert.ok(!w.files().includes('/assets/b2.js')); assert.match(await w.go('/assets/b2.js', 'no-cors'), /html/); assert.ok(!w.files().includes('/assets/b2.js'));
-  // 到齐了才换，旧档案清掉
+  // Switch only when everything is there, and clear the old files
   w.site['/assets/b2.js'] = () => js('two'); assert.match(await w.go('/'), /b2\.js/); assert.deepEqual(w.files(), ['/', '/assets/b2.js', '/logo-192.png']); w.online = false; assert.match(await w.go('/me'), /b2\.js/);
-  // 之前的版本存到错的内容：换版后整个丢掉；同一个存放区里有错的也会重抓
-  w.online = true; await (await w.caches.open('shell-v5')).put('/assets/b2.js', page('坏的')); await (await w.caches.open('shell-v6')).put('/assets/b2.js', page('坏的')); assert.equal(await w.go('/assets/b2.js', 'no-cors'), 'two');
-  await (await w.caches.open('shell-v6')).put('/assets/b2.js', page('坏的')); await w.fire('install'); await w.fire('activate'); assert.deepEqual(await w.caches.keys(), ['shell-v6']); w.online = false; assert.equal(await w.go('/assets/b2.js', 'no-cors'), 'two');
-  // 饭店 Wi-Fi 的登录页之类的错误回应，不会盖掉存好的首页
+  // An earlier version stored the wrong content: it is thrown away on update, and wrong files in the same cache are fetched again
+  w.online = true; await (await w.caches.open('shell-v5')).put('/assets/b2.js', page('broken')); await (await w.caches.open('shell-v6')).put('/assets/b2.js', page('broken')); assert.equal(await w.go('/assets/b2.js', 'no-cors'), 'two');
+  await (await w.caches.open('shell-v6')).put('/assets/b2.js', page('broken')); await w.fire('install'); await w.fire('activate'); assert.deepEqual(await w.caches.keys(), ['shell-v6']); w.online = false; assert.equal(await w.go('/assets/b2.js', 'no-cors'), 'two');
+  // A wrong response, such as a hotel Wi-Fi sign-in page, does not replace the stored home page
   w.online = true; w.site['/'] = () => new Response('bad', { status: 502, headers: { 'content-type': 'text/html' } }); assert.match(await w.go('/'), /b2\.js/); w.online = false; assert.match(await w.go('/'), /b2\.js/);
 });

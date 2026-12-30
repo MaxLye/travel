@@ -18,7 +18,7 @@ async function boot() {
 }
 onMounted(boot);
 watch(() => route.fullPath, () => ui.closeAll());
-// popover 会显示在最上层，视窗开着时也看得到提示
+// A popover sits on the very top layer, so messages are visible even with a dialog open
 watch(() => ui.message, m => { const t = toastEl.value; if (!t?.showPopover) return; if (t.matches(':popover-open')) t.hidePopover(); if (m) t.showPopover(); }, { flush: 'post' });
 </script>
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 (globalThis as Record<string, unknown>).matchMedia = () => ({ matches: false, addEventListener() {} });
 (globalThis as Record<string, unknown>).document = { documentElement: { style: { setProperty() {} } }, querySelectorAll: () => [] };
 const { palette, contrast, PRESETS } = await import('../src/lib/theme.ts');
-test('任何颜色都看得清楚', () => {
+test('readable in any colour', () => {
   const list = [...PRESETS.map(x => x[1]), '#ffffff', '#000000', '#ffff00', '#00ff00', '#0000ff', '#ff0000'];
   for (let i = 0; i < 500; i++) list.push('#' + Math.floor(Math.random() * 0x1000000).toString(16).padStart(6, '0'));
   for (const c of list) for (const dark of [false, true]) {

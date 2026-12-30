@@ -1,4 +1,4 @@
-// The user guide in English. Translated from zh-cn.ts: when that file changes, change this one too
+// The user guide in English, the original. When it changes, change zh-cn.ts and zh-tw.ts too
 import type { Book } from './book.ts';
 import { CHIANGMAI } from './trips.ts';
 export default {

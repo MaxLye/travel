@@ -1,5 +1,5 @@
-# 用法：cp .env.example .env，改好 DB_PASSWORD，再执行 docker compose up -d
-# 要 https 的话：在 .env 填 DOMAIN、PUBLIC_URL、TRUST_PROXY，再执行 docker compose --profile https up -d
+# Usage: cp .env.example .env, set DB_PASSWORD, then run docker compose up -d
+# For https: set DOMAIN, PUBLIC_URL and TRUST_PROXY in .env, then run docker compose --profile https up -d
 services:
   app:
     build: .
@@ -9,7 +9,7 @@ services:
     depends_on:
       db: { condition: service_healthy }
     env_file: .env
-    environment: # 容器里固定的，不用在 .env 改
+    environment: # Fixed inside the container, no need to change these in .env
       HOST: 0.0.0.0
       PORT: "3108"
       DATA_DIR: /data
@@ -29,7 +29,7 @@ services:
     environment:
       MYSQL_DATABASE: ${DB_NAME:-easy_travel}
       MYSQL_USER: ${DB_USER:-easy_travel}
-      MYSQL_PASSWORD: ${DB_PASSWORD:?请先在 .env 填 DB_PASSWORD}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env first}
       MYSQL_RANDOM_ROOT_PASSWORD: "yes"
     volumes:
       - db:/var/lib/mysql
@@ -40,7 +40,7 @@ services:
       retries: 30
       start_period: 60s
 
-  # 自动申请并更新 https 凭证。网域要先指到这台机器，而且 80、443 从外面连得到
+  # Gets and renews the https certificate. The domain must point to this machine, with ports 80 and 443 reachable from outside
   https:
     image: docker.io/library/caddy:2
     profiles: [https]

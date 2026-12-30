@@ -7,25 +7,25 @@ import { gunzipSync } from 'node:zlib';
 import { start, type D1Env } from './backend.ts';
 import { TABLES } from '../worker/backup.ts';
 
-test('D1 备份、保留 14 天、还原', async t => {
+test('D1: back up, keep 14 days, restore', async t => {
   const b = await start('d1', 3970); t.after(() => b.stop());
-  const { DB, FILES } = b.env!, now = Date.now(), body = "他说：'好'；\n第二行\r\n第三行 -- 🍜; DROP TABLE users;";
+  const { DB, FILES } = b.env!, now = Date.now(), body = "He said: 'fine'；\nsecond line\r\nthird line -- 麵 🍜; DROP TABLE users;";
   await DB.batch([
     DB.prepare("INSERT INTO users(login,login_key,name,pass,created_at) VALUES('A','a','甲','x',1)"),
-    DB.prepare("INSERT INTO trip_groups(name,base,rates,owner_id,created_at) VALUES('泰国','MYR','{\"THB\":8.15}',1,1)"),
+    DB.prepare("INSERT INTO trip_groups(name,base,rates,owner_id,created_at) VALUES('Thailand','MYR','{\"THB\":8.15}',1,1)"),
     DB.prepare('INSERT INTO messages(room,sender_id,kind,body,at) VALUES(?,1,?,?,1)').bind('g:1', 'text', body),
     DB.prepare("INSERT INTO activity(group_id,actor_id,action,entity_id,data,at) VALUES(1,1,'group.create',1,'{}',1)"),
-    DB.prepare("INSERT INTO twofa VALUES(1,'ABC',1,5,1)"), DB.prepare("INSERT INTO recovery_codes VALUES(1,'h')"), DB.prepare("INSERT INTO passkeys VALUES('pk',1,'k',3,'internal','手机',1,NULL)"),
+    DB.prepare("INSERT INTO twofa VALUES(1,'ABC',1,5,1)"), DB.prepare("INSERT INTO recovery_codes VALUES(1,'h')"), DB.prepare("INSERT INTO passkeys VALUES('pk',1,'k',3,'internal','Phone',1,NULL)"),
     DB.prepare('INSERT INTO sessions VALUES(?,1,?)').bind('old', now - 1), DB.prepare('INSERT INTO sessions VALUES(?,1,?)').bind('new', now + 1e6),
     DB.prepare('INSERT INTO trash VALUES(?,?)').bind('photos/old.jpg', now - 16 * 864e5), DB.prepare('INSERT INTO trash VALUES(?,?)').bind('photos/recent.jpg', now - 864e5)]);
-  for (const f of ['photos/old.jpg', 'photos/recent.jpg', 'photos/keep.jpg', 'backup/别的档案.txt']) await FILES.put(f, 'x');
+  for (const f of ['photos/old.jpg', 'photos/recent.jpg', 'photos/keep.jpg', 'backup/other file.txt']) await FILES.put(f, 'x');
   for (let i = 1; i <= 15; i++) await FILES.put(`backup/2026-11-${String(i).padStart(2, '0')}.json.gz`, 'x');
   const r = await fetch(b.url + '/cdn-cgi/handler/scheduled'); assert.equal(r.status, 200, await r.text());
   let keys!: string[]; for (let i = 0; i < 40; i++) { keys = (await FILES.list()).objects.map(o => o.key); if (!keys.includes('photos/old.jpg')) break; await new Promise(x => setTimeout(x, 250)); }
   const days = keys.filter(k => /^backup\/\d/.test(k)).sort();
-  assert.equal(days.length, 14, b.log()); assert.equal(days[0], 'backup/2026-11-03.json.gz'); assert.ok(keys.includes('backup/别的档案.txt'));
+  assert.equal(days.length, 14, b.log()); assert.equal(days[0], 'backup/2026-11-03.json.gz'); assert.ok(keys.includes('backup/other file.txt'));
   assert.ok(keys.includes('photos/recent.jpg') && keys.includes('photos/keep.jpg') && !keys.includes('photos/old.jpg'));
-  // 真的还原：备份 → SQL → 全新的资料库，逐笔比对
+  // Really restore it: backup → SQL → a new database, compared row by row
   const gz = Buffer.from(await (await FILES.get(days.at(-1)!))!.arrayBuffer()), file = path.join(b.dir, 'b.json.gz'), sql = path.join(b.dir, 'r.private.sql'), fresh = path.join(b.dir, 'fresh');
   fs.writeFileSync(file, gz); const saved: Record<string, any[]> = JSON.parse(String(gunzipSync(gz))).tables;
   assert.deepEqual(saved.sessions.map(s => s.token_hash), ['new']); assert.equal(saved.messages[0].body, body);

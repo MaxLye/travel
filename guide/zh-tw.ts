@@ -1,4 +1,4 @@
-// 使用指南的內容（繁體）。照 zh-cn.ts 翻，改了那份也要改這份；例子不一樣：這份是去大阪、用台幣結算（trips.ts）
+// The user guide in Traditional Chinese. When en.ts changes, change this one too; the example differs: this trip goes to Osaka and settles in TWD (trips.ts)
 import type { Book } from './book.ts';
 import { OSAKA } from './trips.ts';
 export default {

@@ -1,5 +1,5 @@
 @page{size:420px 800px;margin:0}
-*{box-sizing:border-box}:root{--f:"Noto Sans CJK SC",sans-serif}:lang(zh-tw){--f:"Noto Sans CJK TC",sans-serif}:lang(en){--f:"Noto Sans CJK KR",sans-serif}/* 英文用 KR：引号与撇号是窄的，SC、TC 是全形 */html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+*{box-sizing:border-box}:root{--f:"Noto Sans CJK SC",sans-serif}:lang(zh-tw){--f:"Noto Sans CJK TC",sans-serif}:lang(en){--f:"Noto Sans CJK KR",sans-serif}/* KR for English: its quotes and apostrophes are narrow, while SC and TC make them full width */html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0;color:#18212f;font:17px/1.500 var(--f)}
 .page{position:relative;width:420px;height:800px;padding:26px 24px 0;overflow:hidden;break-after:page;background:#fff}.page:last-child{break-after:auto}
 h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}h2{font-size:26px;line-height:1.300;color:#2f4a7c;margin-bottom:12px}h3{font-size:17px;color:#2f4a7c;margin-top:4px}

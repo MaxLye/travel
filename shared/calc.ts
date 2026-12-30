@@ -1,11 +1,11 @@
-// 金额一律以「最小单位整数」计算（例如 29.64 MYR = 2964），避免小数误差。
+// Amounts are always whole numbers of the smallest unit (29.64 MYR = 2964), which avoids rounding errors.
 import { CUR, config } from './config.ts';
 import type { Balance, ExpenseCore, Household, Rates, Transfer } from './types.ts';
 export const decimals = (cur: string): number => CUR[cur]?.[2] ?? config.currencies[cur]?.dec ?? 2;
 
 export function parseAmount(v: unknown, cur: string): number | null {
   const s = String(v ?? '').trim().replace(/,/g, '');
-  if (s === '') return 0; // 待补金额
+  if (s === '') return 0; // Amount to be added later
   const m = /^(\d{1,10})(?:\.(\d+))?$/.exec(s);
   if (!m) return null;
   const d = decimals(cur), frac = (m[2] || '').replace(/0+$/, '');
@@ -13,16 +13,16 @@ export function parseAmount(v: unknown, cur: string): number | null {
   return Number(m[1]) * 10 ** d + Number(frac.padEnd(d, '0') || 0);
 }
 
-// rates[cur] = 1 单位本位币可换多少 cur（1 MYR = 8.15 THB），所以外币换本位币是「除」。
+// rates[cur] = how much cur one unit of the base currency buys (1 MYR = 8.15 THB), so converting to the base currency divides.
 export function toBase(amount: number, cur: string, base: string, rates: Rates): number {
   if (cur === base) return amount;
   return Math.round(amount / 10 ** decimals(cur) / rates[cur] * 10 ** decimals(base));
 }
 
-export const MAX_BASE = 1e13; // 换成本位币后的上限；再大的话，加总会失准
+export const MAX_BASE = 1e13; // The most an amount may be in the base currency; anything larger would make sums inexact
 
-// 依权重分配（平均分 = 权重都一样）。除不尽的零头先给小数部分最大的人，
-// 一样大时依账目编号轮流，各人份额相加必等于总额。用 BigInt 避免大数相乘失准。
+// Split by weight (an equal split is the same weight for everyone). Leftover units go to the largest fractions first,
+// and ties rotate by expense id, so the shares always add up to the total. BigInt keeps large products exact.
 export function split(total: number, users: number[], seed = 0, weights: number[] | null = null): Map<number, number> {
   const n = users.length, T = BigInt(total);
   const rows = users.map((u, i) => ({ u, w: BigInt(weights ? weights[i] : 1), v: 0n, f: 0n, turn: 0 })).sort((a, b) => a.u - b.u);
@@ -53,8 +53,8 @@ export function balances(expenses: (ExpenseCore & { id: number })[], userIds: nu
   return { list: [...b.values()], total, byCurrency };
 }
 
-// 代管成员转成正式成员：把一笔账里 from 的份额改到 to 名下。
-// 两个人本来都有份就合并；原本是平均分的会变成按比例，合并的那位算两份，其他人不变。
+// A managed member becomes a full member: move the share of `from` in one expense to `to`.
+// If both had a share they are merged; an equal split becomes a ratio where the merged person counts twice and nobody else changes.
 export function handOver<T extends Pick<ExpenseCore, 'split' | 'users' | 'weights'>>(e: T, from: number, to: number): T {
   if (!e.users.includes(from)) return e;
   const eq = e.split === 'equal', w = new Map<number, number>();
@@ -63,7 +63,7 @@ export function handOver<T extends Pick<ExpenseCore, 'split' | 'users' | 'weight
   return { ...e, split: eq && !even ? 'ratio' : e.split, users: rows.map(r => r[0]), weights: rows.map(r => even ? 1 : r[1]) };
 }
 
-// 代管成员的份额并入监护人，回传每个「结算单位」的总数
+// Shares of managed members go to their guardian; returns the total for each person who settles
 export function households(list: Balance[], guardianOf: Map<number, number | null>): Household[] {
   const out = new Map<number | null | undefined, Household>(list.filter(x => !guardianOf.get(x.user_id)).map(x => [x.user_id, { ...x, wards: [] }]));
   for (const x of list) {
@@ -75,7 +75,7 @@ export function households(list: Balance[], guardianOf: Map<number, number | nul
   return [...out.values()];
 }
 
-// plan：先照这份名单分配（锁团后用），剩下的才找欠最多与应收最多的配对
+// plan: follow this list first (used once a trip is locked), then pair up the largest debts and credits that are left
 export function settle(list: Balance[], plan: Transfer[] = []): Transfer[] {
   const debt = list.filter(x => x.net < 0).map(x => ({ id: x.user_id, v: -x.net }));
   const cred = list.filter(x => x.net > 0).map(x => ({ id: x.user_id, v: x.net }));

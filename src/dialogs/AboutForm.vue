@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 这趟旅程的目的与方向
+// What the trip is about
 import { reactive } from 'vue';
 import { MAX_ABOUT } from '../../shared/plan.ts';
 import ActForm from '../components/ActForm.vue';
@@ -12,10 +12,10 @@ async function save() { await api('PUT', `/groups/${group.id}/about`, { ...f });
 </script>
 
 <template>
-  <BaseModal help="plan" keep="ask" :title="tr('这趟旅程')" @close="emit('close')">
-    <ActForm :action="save" :submit="tr('保存')">
-      <label class="f">{{ tr('目的和大概的方向') }}<textarea v-model="f.about" name="about" rows="8" :maxlength="MAX_ABOUT" :placeholder="tr('例如：四天三夜慢慢玩，主要看大象、逛夜市。住古城里，第三天去山上，最后一天留给大家买东西。')"></textarea></label>
-      <p class="small mute">{{ tr('团里的人都看得到，时间线也会留下记录。') }}</p>
+  <BaseModal help="plan" keep="ask" :title="tr('About this trip')" @close="emit('close')">
+    <ActForm :action="save" :submit="tr('Save')">
+      <label class="f">{{ tr('What it’s for and roughly where you’re headed') }}<textarea v-model="f.about" name="about" rows="8" :maxlength="MAX_ABOUT" :placeholder="tr('e.g. Four slow days, mainly for elephants and night markets. We stay in the old town, head up the mountain on day 3 and keep the last day for shopping.')"></textarea></label>
+      <p class="small mute">{{ tr('Everyone in the trip can see it, and the history keeps a record.') }}</p>
     </ActForm>
   </BaseModal>
 </template>

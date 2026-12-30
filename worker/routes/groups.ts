@@ -15,34 +15,34 @@ function rates(v: unknown, base: string): Rates {
     currency(c);
     if (c === base) continue;
     const n = Number(r);
-    need(Number.isFinite(n) && n >= 1e-7 && n < 1e9, 400, '{c} 的汇率不正确', { c });
+    need(Number.isFinite(n) && n >= 1e-7 && n < 1e9, 400, 'The rate for {c} isn’t valid', { c });
     out[c] = n;
   }
-  need(Object.keys(out).length <= 40, 400, '币别太多了');
+  need(Object.keys(out).length <= 40, 400, 'Too many currencies.');
   return out;
 }
 function groupDates(b: Body, made: number): [string | null, string] {
-  const s = date(b.start_date, '出发日期', false), e = date(b.end_date, '回程日期'); // 保存期限从回程日期算起，一定要填
-  need(!s || s <= e, 400, '回程日期不能早于出发日期'); need(e <= lastDay(s, dayOf(made)), 400, s ? '回程日期不能超过出发日期后 1 年' : '没填出发日期时，回程日期不能超过建团后 1 年');
+  const s = date(b.start_date, 'Start date', false), e = date(b.end_date, 'End date'); // Retention counts from the end date, so it is required
+  need(!s || s <= e, 400, 'The end date can’t be before the start date.'); need(e <= lastDay(s, dayOf(made)), 400, s ? 'The end date can’t be more than 1 year after the start date.' : 'Without a start date, the end date can’t be more than 1 year after the trip was created.');
   return [s, e];
 }
 
-// 参考汇率：来源每天更新一次，这里快取 1 小时；抓不到时前端会留空让人自己填
+// Reference rates: the source updates once a day and we keep them for an hour; if it fails, the page leaves the field empty for people to fill in
 const rateCache = new Map<string, { at: number; v: { rates: Rates; updated: number } }>();
 groups.get('/rates/:base', async c => {
   const base = currency(c.req.param('base')), hit = rateCache.get(base);
   if (hit && hit.at > now() - 36e5) return c.json(hit.v);
   await limit(c, 'rates:' + c.var.user.id, 30, 6e5);
   let j: { result?: string; rates?: Rates; time_last_update_unix: number } | undefined;
-  try { j = await (await fetch(`https://open.er-api.com/v6/latest/${base}`, { signal: AbortSignal.timeout(6000) })).json() as typeof j; } catch { /* 下面统一处理 */ }
-  need(j?.result === 'success' && j.rates, 502, '目前抓不到汇率，请自己填写');
+  try { j = await (await fetch(`https://open.er-api.com/v6/latest/${base}`, { signal: AbortSignal.timeout(6000) })).json() as typeof j; } catch { /* handled together below */ }
+  need(j?.result === 'success' && j.rates, 502, 'Can’t get exchange rates right now. Please enter them yourself.');
   const v = { rates: Object.fromEntries(Object.entries(j.rates).filter(([, r]) => r > 0).map(([k, r]) => [k, Number(r.toPrecision(6))])), updated: j.time_last_update_unix * 1000 };
   rateCache.set(base, { at: now(), v });
   return c.json(v);
 });
 
 groups.post('/groups', async c => {
-  const { user, body, db } = c.var, name = str(body.name, 60, '团名'), base = currency(body.base), r = rates(body.rates, base), [s, e] = groupDates(body, now()), id = newId('trip_groups');
+  const { user, body, db } = c.var, name = str(body.name, 60, 'Trip name'), base = currency(body.base), r = rates(body.rates, base), [s, e] = groupDates(body, now()), id = newId('trip_groups');
   await limit(c, 'group:' + user.id, 50, 864e5);
   const [res] = await db.batch([
     db.q('INSERT INTO trip_groups(name,base,rates,start_date,end_date,owner_id,created_at) VALUES(?,?,?,?,?,?,?)', name, base, JSON.stringify(r), s, e, user.id, now()),
@@ -53,13 +53,13 @@ groups.post('/groups', async c => {
 groups.get('/groups/:gid', async c => c.json(await loadView(c, await access(c, num(c, 'gid')))));
 groups.put('/groups/:gid', async c => {
   const { user, body, db } = c.var, a = await access(c, num(c, 'gid')), { g } = a;
-  need(a.canExp, 403, '你没有权限修改团的设定');
+  need(a.canExp, 403, 'You don’t have permission to change the trip settings.');
   const before = { name: g.name, start_date: g.start_date, end_date: g.end_date, rates: g.rates }, after = { ...before };
-  if (a.owner) { after.name = str(body.name, 60, '团名'); [after.start_date, after.end_date] = groupDates(body, g.created_at); }
+  if (a.owner) { after.name = str(body.name, 60, 'Trip name'); [after.start_date, after.end_date] = groupDates(body, g.created_at); }
   after.rates = rates(body.rates, g.base);
   for (const { currency: k, top } of await db.all<{ currency: string; top: number }>('SELECT currency,max(amount) top FROM expenses WHERE group_id=? AND deleted_at IS NULL GROUP BY currency', g.id)) {
-    need(k === g.base || after.rates[k], 400, '{c} 已有账目使用，不能移除', { c: k });
-    need(toBase(top, k, g.base, after.rates) <= MAX_BASE, 400, '{c} 的汇率不正确', { c: k });
+    need(k === g.base || after.rates[k], 400, '{c} is used by an expense and can’t be removed.', { c: k });
+    need(toBase(top, k, g.base, after.rates) <= MAX_BASE, 400, 'The rate for {c} isn’t valid', { c: k });
   }
   if (JSON.stringify(before) !== JSON.stringify(after)) await db.batch([
     db.q('UPDATE trip_groups SET name=?,start_date=?,end_date=?,rates=? WHERE id=?', after.name, after.start_date, after.end_date, JSON.stringify(after.rates), g.id),
@@ -67,9 +67,9 @@ groups.put('/groups/:gid', async c => {
   await changed(c, g.id);
   return c.json({ ok: true });
 });
-// 锁团：旅途结束后整个团只能看（common.ts 的 access 会挡），只剩聊天、团主登记还款；正在分享位置的也一起停掉
+// Lock the trip: after the journey the whole trip becomes read only (access in common.ts enforces it), except for chat and repayments recorded by the owner. Anyone sharing their location is stopped too
 groups.put('/groups/:gid/lock', async c => {
-  const { user, body, db } = c.var, { g, owner } = await access(c, num(c, 'gid'), true), on = body.on === true; need(owner, 403, '只有团主可以锁团或解锁');
+  const { user, body, db } = c.var, { g, owner } = await access(c, num(c, 'gid'), true), on = body.on === true; need(owner, 403, 'Only the owner can lock or unlock the trip.');
   if (on !== !!g.locked_at) await db.batch([db.q('UPDATE trip_groups SET locked_at=? WHERE id=?', on ? now() : null, g.id), log(db, g.id, user.id, on ? 'group.lock' : 'group.unlock', g.id, {})]);
   if (on) await clearPlaces(c, g.id);
   await changed(c, g.id); return c.json({ ok: true });
@@ -77,7 +77,7 @@ groups.put('/groups/:gid/lock', async c => {
 groups.put('/groups/:gid/notify', async c => {
   const { user, body, db } = c.var, gid = num(c, 'gid');
   await access(c, gid, true);
-  const chat = typeof body.chat === 'boolean' ? Number(body.chat) : CHAT_PUSH.indexOf(body.chat as ChatPush); need(chat >= 0, 400, '推播设定不正确'); // 还没更新的画面送的是 true / false
+  const chat = typeof body.chat === 'boolean' ? Number(body.chat) : CHAT_PUSH.indexOf(body.chat as ChatPush); need(chat >= 0, 400, 'That notification setting isn’t valid.'); // Pages that have not updated send true / false
   await db.run('UPDATE members SET notify_chat=?,notify_expense=? WHERE group_id=? AND user_id=?', chat, body.expense ? 1 : 0, gid, user.id);
   return c.json({ ok: true });
 });

@@ -1,10 +1,10 @@
 import { tr } from './i18n.ts';
 import type { Contact, Member } from '../../shared/types.ts';
 const enc = encodeURIComponent;
-export const CT: Record<string, [string, ((v: string) => string)?]> = { phone: ['电话', v => 'tel:' + v.replace(/[^\d+]/g, '')], email: ['Email', v => 'mailto:' + enc(v).replace('%40', '@')], whatsapp: ['WhatsApp', v => 'https://wa.me/' + v.replace(/\D/g, '')], line: ['LINE', v => 'https://line.me/ti/p/~' + enc(v)], wechat: ['微信'], facebook: ['Facebook', v => 'https://www.facebook.com/' + enc(v)], instagram: ['Instagram', v => 'https://www.instagram.com/' + enc(v.replace(/^@/, ''))], telegram: ['Telegram', v => 'https://t.me/' + enc(v.replace(/^@/, ''))], xiaohongshu: ['小红书'], other: ['其他'] };
+export const CT: Record<string, [string, ((v: string) => string)?]> = { phone: ['Phone', v => 'tel:' + v.replace(/[^\d+]/g, '')], email: ['Email', v => 'mailto:' + enc(v).replace('%40', '@')], whatsapp: ['WhatsApp', v => 'https://wa.me/' + v.replace(/\D/g, '')], line: ['LINE', v => 'https://line.me/ti/p/~' + enc(v)], wechat: ['WeChat'], facebook: ['Facebook', v => 'https://www.facebook.com/' + enc(v)], instagram: ['Instagram', v => 'https://www.instagram.com/' + enc(v.replace(/^@/, ''))], telegram: ['Telegram', v => 'https://t.me/' + enc(v.replace(/^@/, ''))], xiaohongshu: ['RedNote'], other: ['Other'] };
 export const ctName = (c: Contact) => c.label || tr(CT[c.type][0]);
 export const ctHref = (c: Contact) => /^https?:\/\//i.test(c.value) ? c.value : CT[c.type][1]?.(c.value);
-// 把一段字切开，邮箱自己一段（奇数位），画面上才能做成一按就写信的链接
+// Splits text so that email addresses are on their own (at odd positions), so the page can make them links
 export const mails = (s: string) => s.split(/([\w.%+-]+@[a-z\d-]+(?:\.[a-z\d-]+)+)/i);
 export const mailTo = CT.email![1]!;
 export function vcards(list: Pick<Member, 'name' | 'contacts'>[]) {

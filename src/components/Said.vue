@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 讯息文字，@ 到的人标出来；@ 到自己的更明显
+// Message text with mentions highlighted, more strongly when it is me
 import { computed } from 'vue';
 import { pieces } from '../../shared/mention.ts';
 import { useNames } from '../lib/names.ts';

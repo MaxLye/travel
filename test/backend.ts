@@ -1,4 +1,4 @@
-// 启动一个测试用的后端：d1 = Cloudflare 本机模拟环境，mysql = dev 的 Node + MySQL
+// Starts a backend for testing: d1 = Cloudflare's local simulator, mysql = Node + MySQL as in dev
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,14 +9,13 @@ import type { Env } from '../worker/types.ts';
 
 export interface D1Env { DB: D1Database; FILES: R2Bucket }
 export interface Backend {
-  url: string; dir: string; db: Env['DB']; env?: D1Env; // env 只有 d1 才有
+  url: string; dir: string; db: Env['DB']; env?: D1Env; // Only d1 has env
   rows<T = unknown>(q: string): Promise<T[]>; log(): string; stop(): Promise<void>;
 }
-// 各测试的 U（一个登录的人）共用：送出请求的参数与收到的回应
+// Shared by the U (a signed-in person) of every test: the arguments of a request and the response
 export type Call = [method: string, path: string, body?: object | null, headers?: Record<string, string>];
 export interface Res { s: number; j: any }
 
-export const ZH = { 'x-lang': 'zh-cn' }; // 预设是英文；测试看的是中文讯息，所以还没登录时先说是中文画面
 const ROOT = path.join(import.meta.dirname, '..'), WR = path.join(ROOT, 'node_modules/wrangler/bin/wrangler.js');
 const ENV = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' };
 export function vapidKeys() { const k = crypto.createECDH('prime256v1'); k.generateKeys(); return { publicKey: k.getPublicKey('base64url'), privateKey: Buffer.from(k.getPrivateKey('hex').padStart(64, '0'), 'hex').toString('base64url') }; }
@@ -35,18 +34,18 @@ export async function start(kind: string, port = kind === 'd1' ? 3999 : 3989, va
     p = spawn(process.execPath, ['--import', 'tsx', 'server/main.ts'], { cwd: ROOT, env: { ...process.env, PORT: String(port), DATA_DIR: dir, PUBLIC_URL: '', GOOGLE_MAPS_KEY: 'test-key', TRUST_PROXY: '1', BACKUP_DIR: '', ...vars }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     const db = await openDb(dbConfig(vars.DB_CONFIG), { schema: false }); rows = q => db.all(q); raw = db; extra = () => db.close();
   }
-  process.on('exit', () => { try { process.kill(-p.pid!); } catch { /* 已结束 */ } }); // 测试中断或超时也要收掉后端
+  process.on('exit', () => { try { process.kill(-p.pid!); } catch { /* already ended */ } }); // Stop the backend even if the test is interrupted or times out
   let log = ''; for (const s of [p.stdout, p.stderr]) s.on('data', d => { log += d; });
   for (let i = 0; ; i++) {
-    try { if ((await fetch(url + '/api/me')).status === 401) break; } catch { /* 还没起来 */ }
-    if (i > 120 || p.exitCode !== null) throw new Error('后端没有启动：\n' + log);
+    try { if ((await fetch(url + '/api/me')).status === 401) break; } catch { /* not up yet */ }
+    if (i > 120 || p.exitCode !== null) throw new Error('the backend did not start:\n' + log);
     await new Promise(r => setTimeout(r, 250));
   }
-  if (kind === 'd1') { // 等后端起来才接资料库：两个同时开同一个档案，电脑忙时会互相锁住而启动失败
+  if (kind === 'd1') { // Connect to the database only once the backend is up: two opening the same file at the same time lock each other out on a busy computer
     const { getPlatformProxy } = await import('wrangler');
     const px = await getPlatformProxy<D1Env>({ configPath: path.join(ROOT, 'wrangler.jsonc'), persist: { path: path.join(dir, 'v3') } });
     rows = async <T>(q: string) => (await px.env.DB.prepare(q).all<T>()).results; raw = px.env.DB; extra = () => px.dispose();
     Object.assign(start, { env: px.env });
   }
-  return { url, rows, db: raw, dir, env: (start as { env?: D1Env }).env, log: () => log, async stop() { await extra(); try { process.kill(-p.pid!); } catch { /* 已结束 */ } await new Promise(r => setTimeout(r, 500)); fs.rmSync(dir, { recursive: true, force: true }); } };
+  return { url, rows, db: raw, dir, env: (start as { env?: D1Env }).env, log: () => log, async stop() { await extra(); try { process.kill(-p.pid!); } catch { /* already ended */ } await new Promise(r => setTimeout(r, 500)); fs.rmSync(dir, { recursive: true, force: true }); } };
 }

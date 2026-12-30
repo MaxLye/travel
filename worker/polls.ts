@@ -1,4 +1,4 @@
-// 投票的内容与谁投了哪一个，补进讯息里
+// Adds the options of a poll and who voted for what to the messages
 import { ints } from './util.ts';
 import type { Message, Poll } from '../shared/types.ts';
 import type { Db } from './types.ts';

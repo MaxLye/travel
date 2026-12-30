@@ -1,4 +1,4 @@
-# 不用 Docker 时的 systemd 服务。把 /opt/easy-travel 换成你放的位置，复制到 /etc/systemd/system/ 后执行：
+# systemd service for running without Docker. Change /opt/easy-travel to where you put it, copy this file to /etc/systemd/system/, then run:
 #   sudo useradd --system --home-dir /var/lib/easy-travel easy-travel
 #   sudo chown root:easy-travel /opt/easy-travel/.env && sudo chmod 640 /opt/easy-travel/.env
 #   sudo systemctl daemon-reload && sudo systemctl enable --now easy-travel
@@ -13,7 +13,7 @@ Group=easy-travel
 WorkingDirectory=/opt/easy-travel
 EnvironmentFile=/opt/easy-travel/.env
 Environment=NODE_ENV=production
-# 照片等档案和每日备份放在 /var/lib/easy-travel
+# Photos, other files and the daily backups go to /var/lib/easy-travel
 StateDirectory=easy-travel
 StateDirectoryMode=0700
 Environment=DATA_DIR=/var/lib/easy-travel/data BACKUP_DIR=/var/lib/easy-travel/backups

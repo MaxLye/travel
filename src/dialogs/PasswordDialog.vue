@@ -13,7 +13,7 @@ async function go() { await p.action(password.value); emit('close'); }
     <ActForm :action="go">
       <p>{{ text }}</p>
       <PasswordField v-model="password" />
-      <div class="two"><button type="button" class="btn" @click="emit('close')">{{ tr('取消') }}</button><button class="btn" :class="bad ? 'bad' : 'main'">{{ yes }}</button></div>
+      <div class="two"><button type="button" class="btn" @click="emit('close')">{{ tr('Cancel') }}</button><button class="btn" :class="bad ? 'bad' : 'main'">{{ yes }}</button></div>
     </ActForm>
   </BaseModal>
 </template>

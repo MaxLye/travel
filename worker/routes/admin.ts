@@ -6,28 +6,28 @@ import { confirmPassword, twofaOn } from './security.ts';
 import type { AdminLog, AdminNote, AdminPeople, AdminPerson, Change, TempPass } from '../../shared/types.ts';
 import type { AppEnv, Ctx, Db } from '../types.ts';
 
-// 站长能做的：帮忘记密码的人重设、改对外联络方式、看改动记录。看不到自己不在的团，也看不到别人的账目和聊天
-// 是不是站长只能在服务器上用 scripts/admin.ts 改，网站上没有任何接口能改
+// What a site admin can do: reset forgotten passwords, change the contact details, read the admin history. They cannot see trips they are not in, or other people's expenses and chats
+// Who is a site admin can only be changed on the server with scripts/admin.ts; nothing on the website can do it
 export const admin = new Hono<AppEnv>();
 const PEOPLE = 'FROM users WHERE is_ward=0 AND deleted_at IS NULL', SIZE = 50, like = (q: string) => '%' + q.toLowerCase().replace(/[!%_]/g, '!$&') + '%';
-const allow = (c: Ctx) => need(c.var.user.admin, 404, '找不到'); // 不是站长的，当作没有这个网址
+const allow = (c: Ctx) => need(c.var.user.admin, 404, 'Not found.'); // For anyone else this address does not exist
 const slow = (c: Ctx) => limit(c, 'admin:' + c.var.user.id, 300, 6e5);
-// 改动记录，跟改动放在同一批次，才不会改了却没记到
+// The history entry goes into the same batch as the change, so nothing can change without a record
 const note = (db: Db, uid: number, data: Change) => db.q('INSERT INTO admin_log(user_id,data,at) VALUES(?,?,?)', uid, JSON.stringify(data), now());
 
 admin.get('/admin/people', async c => {
   allow(c); const { db } = c.var, q = (c.req.query('q') || '').trim().slice(0, 100), before = Number(c.req.query('before')) || 0;
-  // 代管成员的 login 是系统给的乱码，不能拿来找
+  // The login of a managed member is random text from the system and must not be searchable
   const cond = [q && "(lower(name) LIKE ? ESCAPE '!' OR lower(login) LIKE ? ESCAPE '!')", before && 'id<?'].filter(Boolean).map(x => ' AND ' + x).join('');
   const [list, [n]] = rows(await db.batch([
     db.q<Omit<AdminPerson, 'admin'> & { admin: number }>(`SELECT id,name,login,admin ${PEOPLE}${cond} ORDER BY id DESC LIMIT ${SIZE + 1}`, ...(q ? [like(q), like(q)] : []), ...(before ? [before] : [])),
     db.q<{ total: number }>(`SELECT count(*) total ${PEOPLE}`)]));
   return c.json({ people: list.slice(0, SIZE).map(p => ({ ...p, admin: !!p.admin })), more: list.length > SIZE, total: Number(n!.total) } satisfies AdminPeople);
 });
-// 有人忘记密码：换成临时密码，只在这次回应里看得到；原本的马上失效，所有装置都登出。两步验证和 passkey 不动
+// Forgotten password: replace it with a temporary one that is only visible in this response. The old one stops working right away and every device is signed out. Two-step verification and passkeys stay
 admin.post('/admin/people/:uid/password', async c => {
   allow(c); const { db, user, hub } = c.var, uid = num(c, 'uid'); await slow(c);
-  const u = await db.get<{ login: string; admin: number }>(`SELECT login,admin ${PEOPLE} AND id=?`, uid); need(u, 404, '找不到这个人'); need(!u.admin, 400, '站长的密码要自己改：我的资料 → 修改密码');
+  const u = await db.get<{ login: string; admin: number }>(`SELECT login,admin ${PEOPLE} AND id=?`, uid); need(u, 404, 'Person not found'); need(!u.admin, 400, 'Site admins change their own password: My profile → Change password');
   await confirmPassword(c); const pass = tempPass(), hash = await hashPass(pass);
   await db.batch([db.q('UPDATE users SET pass=?,pass_temp=? WHERE id=?', hash, tempEnd(), uid), ...['sessions', 'auth_steps', 'push_subs'].map(t => db.q(`DELETE FROM ${t} WHERE user_id=?`, uid)), note(db, user.id, { act: 'pass', uid })]);
   await hub.dropOthers(uid, null); return c.json({ login: u.login, password: pass, twofa: !!await twofaOn(db, uid) } satisfies TempPass);

@@ -12,15 +12,15 @@ const p = defineProps<{ done: () => unknown }>(), emit = defineEmits<{ close: []
 async function add() {
   const { step, options } = await api<{ step: string; options: PublicKeyCredentialCreationOptionsJSON }>('POST', '/me/passkeys/options', { password: password.value });
   await api('POST', '/me/passkeys', { step, name: name.value, response: await createKey(options) });
-  await p.done(); emit('close'); ui.toast(tr('passkey 已加入'));
+  await p.done(); emit('close'); ui.toast(tr('Passkey added'));
 }
 </script>
 
 <template>
-  <BaseModal help="me" :title="tr('加一个 passkey')" @close="emit('close')">
-    <ActForm :action="add" :submit="tr('继续')">
-      <p>{{ tr('按「继续」后，照装置的提示用指纹、脸部或 PIN 确认。') }}</p>
-      <label class="f">{{ tr('名称（方便你认得是哪一台）') }}<input v-model="name" required maxlength="40"></label>
+  <BaseModal help="me" :title="tr('Add a passkey')" @close="emit('close')">
+    <ActForm :action="add" :submit="tr('Continue')">
+      <p>{{ tr('Press Continue, then follow your device’s prompt to confirm with fingerprint, face or PIN.') }}</p>
+      <label class="f">{{ tr('Name (so you know which device it is)') }}<input v-model="name" required maxlength="40"></label>
       <PasswordField v-model="password" />
     </ActForm>
   </BaseModal>
