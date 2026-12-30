@@ -4,7 +4,7 @@
 <p align="center">简体中文 · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a></p>
 <p align="center"><a href="https://ahlye.com/zh-cn/travel/">官网介绍</a> · <a href="https://ahlye.com/zh-cn/travel/open-source/">架设说明</a> · <a href="https://ahlye.com/zh-cn/travel/guide/">使用指南</a> · <a href="https://travel.ahlye.com">直接使用线上版</a> · <a href="https://paypal.ahlye.com/">捐款支持</a></p>
 
-<p align="center"><img src="docs/img/zh-cn-phone.webp" width="230" alt="账目页"> <img src="docs/img/zh-cn-add.webp" width="230" alt="记一笔账"> <img src="docs/img/zh-cn-settle.webp" width="230" alt="结算页"></p>
+<p align="center"><img src="docs/img/zh-cn-phone.webp" width="230" align="top" alt="账目页"> <img src="docs/img/zh-cn-add.webp" width="230" align="top" alt="记一笔账"> <img src="docs/img/zh-cn-settle.webp" width="230" align="top" alt="结算页"></p>
 
 ## 有什么功能
 

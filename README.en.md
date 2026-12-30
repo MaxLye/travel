@@ -4,7 +4,7 @@
 <p align="center"><a href="README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · English</p>
 <p align="center"><a href="https://ahlye.com/travel/?lang=en">Website</a> · <a href="https://ahlye.com/travel/open-source/?lang=en">Hosting guide</a> · <a href="https://ahlye.com/travel/guide/?lang=en">User guide</a> · <a href="https://travel.ahlye.com">Use the hosted version</a> · <a href="https://paypal.ahlye.com/">Donate</a></p>
 
-<p align="center"><img src="docs/img/en-phone.webp" width="230" alt="Expenses page"> <img src="docs/img/en-add.webp" width="230" alt="Adding an expense"> <img src="docs/img/en-settle.webp" width="230" alt="Settle up page"></p>
+<p align="center"><img src="docs/img/en-phone.webp" width="230" align="top" alt="Expenses page"> <img src="docs/img/en-add.webp" width="230" align="top" alt="Adding an expense"> <img src="docs/img/en-settle.webp" width="230" align="top" alt="Settle up page"></p>
 
 ## What it does
 
