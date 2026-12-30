@@ -144,7 +144,7 @@ members.delete('/groups/:gid/invites/:iid', async c => {
 });
 
 async function findInvite(db: Db, t: string) {
-  const i = await db.get<Invite & { group_name: string; method: 'qr' | 'link'; locked_at: number | null }>('SELECT i.*,g.name group_name,g.locked_at FROM invites i JOIN trip_groups g ON g.id=i.group_id WHERE link_token=? OR qr_token=?', t, t);
+  const i = /^[\w-]+$/.test(t) && await db.get<Invite & { group_name: string; method: 'qr' | 'link'; locked_at: number | null }>('SELECT i.*,g.name group_name,g.locked_at FROM invites i JOIN trip_groups g ON g.id=i.group_id WHERE link_token=? OR qr_token=?', t, t);
   need(i && !i.revoked_at && await canInvite(db, i.group_id, i.creator_id), 404, '这个邀请已失效，请向对方要新的链接');
   i.method = i.qr_token === t ? 'qr' : 'link';
   return i;

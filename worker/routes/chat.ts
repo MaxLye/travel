@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { dayOf, photosEnd } from '../../shared/keep.ts';
 import { called, spell } from '../../shared/mention.ts';
-import { Err, ints, limit, need, newId, now, quota, rows as lists, str, token } from '../util.ts';
+import { Err, ints, keyOf, limit, need, newId, now, quota, rows as lists, str, token } from '../util.ts';
 import { access, activeIds, bytes, flagged, markRead, num, sendFile } from '../common.ts';
 import { withPolls } from '../polls.ts';
 import { circleOf, circleTitle, type CircleAccess } from '../circles.ts';
@@ -50,7 +50,6 @@ export async function replyOf(c: Ctx, room: string, v: unknown, since = 0) {
 }
 // 离线补送时带着唯一编号；已经收过的直接回传那一则
 export const sent = async (c: Ctx, key: string | null) => { const m = key && await c.var.db.get<Row>(`${SELECT} WHERE m.sender_id=? AND m.client_key=?`, c.var.user.id, key); return m && c.json((await withPolls(c.var.db, [shape(m)]))[0]); };
-export const keyOf = (v: unknown) => str(v, 64, 'key', false) || null;
 // 推播分三种：@ 到的、被回复的、其他人。to 是没在看这个对话的人，mode 是各人的设定（1 全部、0 只有 @ 到我、2 完全不收）
 export function audience(to: number[], mode: Map<number, number>, at: Set<Who>, replied?: number) {
   const mine = (u: number) => at.has(u) || (mode.get(u) === 0 && at.has('all')), want = to.filter(u => mode.get(u) !== 2), rest = want.filter(u => !mine(u) && mode.get(u) === 1);

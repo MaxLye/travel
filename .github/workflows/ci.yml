@@ -16,7 +16,8 @@ jobs:
           - { name: 型别检查, run: npm run check }
           - { name: Cloudflare 版后端, run: npm run build && npm run test:d1 }
           - { name: Node 版后端, run: npm run build && npm run test:mysql }
-          - { name: 浏览器, run: npm run build && npm run test:e2e }
+          - { name: Cloudflare 版浏览器, run: npm run build && npm run test:e2e:d1 }
+          - { name: Node 版浏览器, run: npm run build && npm run test:e2e:mysql }
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7

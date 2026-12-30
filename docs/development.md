@@ -36,7 +36,7 @@ npm run check            # 型别检查，约十几秒
 npm test                 # 型别检查加全部测试；会另开临时 MySQL，不碰你的资料库
 ```
 
-全部测试需要 `mysqld`、`python3` 和 Chrome。只跑一部分：`npm run test:d1`、`npm run test:mysql`、`npm run test:e2e`（`ONLY=main,lang` 只跑其中几个流程）。离线功能要用打包后的档案才测得到，用 `npm run build && npm start`。
+全部测试需要 `mysqld`、`python3` 和 Chrome。只跑一部分：`npm run test:d1`、`npm run test:mysql`、`npm run test:e2e:d1`、`npm run test:e2e:mysql`（浏览器；前面加 `ONLY=main,lang` 只跑其中几个流程）。离线功能要用打包后的档案才测得到，用 `npm run build && npm start`。
 
 ## TypeScript
 

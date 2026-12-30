@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { decimals } from '../../shared/calc.ts';
 import { confirmBy, frozen, mayEdit, readExpense, rights, snap } from '../../shared/expense.ts';
-import { ints, limit, need, newId, now, quota, rows, str, token, type Raw } from '../util.ts';
+import { ints, keyOf, limit, need, newId, now, quota, rows, str, token, type Raw } from '../util.ts';
 import { access, activeIds, bytes, changed, log, num, sendFile, type Access } from '../common.ts';
 import { push } from '../push.ts';
 import { EXP_COLS, loadView } from '../view.ts';
@@ -107,7 +107,7 @@ const photoLabel = (e: ExpenseCore) => ({ kind: e.kind, title: e.title, payer_id
 expenses.post(P, async c => {
   const { user, db } = c.var, body = bytes(c), a = await enter(c), e = await loadExpense(db, a.g.id, num(c, 'eid'));
   const can = rights(a.g, { id: user.id, owner: a.owner, can_expenses: a.canExp }, e); need(can.photo || mayEdit(a.canExp, e, user.id), 403, '你没有权限在这笔账目加照片');
-  const key = str(c.req.query('key'), 64, 'key', false) || null;
+  const key = keyOf(c.req.query('key'));
   if (key && await db.get('SELECT id FROM photos WHERE uploader_id=? AND client_key=?', user.id, key)) return c.json({ photos: await photoIds(db, e.id) }); if (!can.photo) unlocked(a, e);
   // 新版一律送 WebP；JPEG 是还没更新的画面，或更新前就在离线待送清单里的
   const size = webpSize(body), jpg = body.length > 100 && body[0] === 0xff && body[1] === 0xd8 && body[2] === 0xff;

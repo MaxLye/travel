@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
-import { need } from '../shared/check.ts';
+import { need, str } from '../shared/check.ts';
 import { weak } from './weak.ts';
 import type { AnyCtx, Arg, Ctx, Db, Env, MysqlDb, Result } from './types.ts';
 export { Err, currency, date, need, str } from '../shared/check.ts';
@@ -74,3 +74,5 @@ export function makeBurst() {
 }
 // 还有效的登录（用来断开已登出或过期的即时连线）
 export async function liveSids(db: Pick<Db, 'all'>, sids: string[]) { const l = [...new Set(sids)].filter(s => /^[0-9a-f]{64}$/.test(s)); return new Set(l.length ? (await db.all<{ token_hash: string }>(`SELECT token_hash FROM sessions WHERE expires_at>? AND token_hash IN (${l.map(s => `'${s}'`).join(',')})`, now())).map(r => r.token_hash) : []); }
+// 离线补送用的唯一编号，由画面产生。只收英文数字：MySQL 那一栏存不了别的，会变成系统出错
+export function keyOf(v: unknown) { const k = str(v, 64, 'key', false); need(/^[\x21-\x7e]*$/.test(k), 400, '{@name}格式不正确', { name: 'key' }); return k || null; }

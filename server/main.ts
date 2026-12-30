@@ -77,7 +77,7 @@ function ipFrom(h: Head, peer = '') {
 }
 
 // 画面档案：Cloudflare 版由它提供，这里照 public/_headers 送出相同的设定（Docker 映像里只有建置后的 dist，内容一样）
-const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
+const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
 const rules: [string, Record<string, string>][] = []; for (const l of fs.readFileSync([path.join(ROOT, 'public/_headers'), path.join(DIST, '_headers')].find(fs.existsSync)!, 'utf8').split('\n')) { if (/^\//.test(l)) rules.push([l.trim(), {}]); else if (/^\s+\S/.test(l)) { const i = l.indexOf(':'); rules.at(-1)![1][l.slice(0, i).trim()] = l.slice(i + 1).trim(); } }
 if (PUBLIC_URL) for (const [, v] of rules) for (const k in v) v[k] = v[k]!.replace("connect-src 'self'", `connect-src 'self' ${PUBLIC_URL.replace(/^http/, 'ws')}`); // 旧的浏览器不会把即时连线算进 'self'
 function asset(p: string) {

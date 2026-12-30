@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import test from 'node:test';
 import { addDays, dayOf, lastDay } from '../shared/keep.ts';
 import assert from 'node:assert/strict';
@@ -7,7 +8,7 @@ import { webpSize } from '../worker/webp.ts';
 import type { Activity, Balance, Expense, ExpenseCore, ExpenseView, GroupData, GroupItem, Household, Join, Member, Message, Pin, Transfer } from '../shared/types.ts';
 import { start, type Call, type Res, ZH } from './backend.ts';
 
-// BACKEND=mysql（dev）或 d1（正式版），跑完全一样的流程
+// BACKEND=mysql（Node 版）或 d1（Cloudflare 版），跑完全一样的流程
 const back = await start(process.env.BACKEND || 'd1'), B = back.url, PORT = new URL(B).port;
 test.after(() => back.stop());
 
@@ -301,6 +302,15 @@ test('聊天回复：带着原讯息的开头，只能回复同一个对话里�
   assert.equal((await b.ok('GET', R + '/messages')).items.length, 4); assert.equal((await b.ok('POST', dm + '/messages', { body: '好', reply_to: secret.id })).reply.body, '私下说'); assert.equal((await b.ok('POST', R + '/messages', { body: '没回复', reply_to: null })).reply, null);
 });
 
+test('编号和邀请码写成中文：说得出哪里不对，不会变成系统出错', async () => {
+  const a = new U(); await a.ok('POST', '/register', { login: 'cjk-a', name: '小安', password: 'tabi-kaki-1' }); const G = (await a.ok('POST', '/groups', { name: '合艾', base: 'MYR', end_date: '2026-12-31', rates: {} })).id, zh = encodeURIComponent('中文');
+  for (const m of ['GET', 'POST']) await a.no(404, m, '/join/' + zh, m === 'GET' ? undefined : {}); await a.no(400, 'POST', `/rooms/g:${G}/messages`, { body: 'x', client_key: '中文' }); await a.no(400, 'POST', `/rooms/g:${G}/image?key=${zh}`, WEBP, { 'content-type': 'image/webp' }); await a.no(400, 'POST', `/rooms/g:${G}/polls`, { ask: 'x', options: ['a', 'b'], client_key: '中文' });
+  await a.no(401, 'POST', '/login', { login: '小安', password: 'tabi-kaki-1' });
+});
+test('画面档案：每一种都送出正确的类型', async () => {
+  const want: Record<string, RegExp> = { js: /javascript/, css: /text\/css/, webp: /^image\/webp/, png: /^image\/png/, svg: /^image\/svg/, pdf: /^application\/pdf/, wasm: /^application\/wasm/ }, all = fs.readdirSync('dist/assets');
+  for (const x of new Set(all.map(f => f.split('.').at(-1)!))) { assert.ok(want[x], '还没写到的类型：' + x); assert.match((await fetch(`${B}/assets/${all.find(f => f.endsWith('.' + x))}`)).headers.get('content-type')!, want[x]!); }
+});
 test('钉选与 @人：同一个对话里的人都看得到，别的对话碰不到', async () => {
   const mk = async (n: string) => { const u = new U(); await u.ok('POST', '/register', { login: 'pin-' + n, name: n, password: 'tabi-kaki-1' }); u.id = (await u.ok('GET', '/me')).user.id; return u; }, [a, b, x] = [await mk('pa'), await mk('pb'), await mk('px')];
   const G = (await a.ok('POST', '/groups', { name: '合艾', base: 'MYR', end_date: '2026-12-31', rates: {} })).id; await a.ok('POST', `/groups/${G}/invites`, {}); await b.ok('POST', '/join/' + (await a.ok('GET', `/groups/${G}/invites`))[0].link_token);
