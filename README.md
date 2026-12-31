@@ -18,8 +18,6 @@
 - **Secure sign-in**: two-step verification and passkeys.
 - **Three languages**: English, Simplified Chinese and Traditional Chinese. Add it to your home screen and it opens like an app.
 
-The open-source version has no ads and nothing to pay for, and site admins can’t see trips they aren’t part of.
-
 ## Install with Docker (recommended)
 
 You need a computer, NAS or cloud server with [Docker](https://docs.docker.com/get-started/get-docker/) and at least 1 GB of memory.
