@@ -31,8 +31,8 @@ const USER = `SELECT u.id,u.login,u.name,u.theme,u.lang,u.clock,u.map,u.map_look
 // Only accept writes and live connections coming from our own website (protocol, domain and port must all match)
 const sameOrigin = (c: OpenCtx) => { const o = c.req.header('origin'); return !o || o === new URL(c.req.url).origin || (!!c.env.PUBLIC_URL && o === new URL(c.env.PUBLIC_URL).origin); };
 
-// One address hammering us is turned away before anything else is looked at. Cloudflare counts close to the visitor (FLOOD in wrangler.jsonc), so a flood never reaches the database or the Hub; writes come past here a second time inside the Hub and are not counted again
-const FLOOD = 1500, calm = async (c: OpenCtx, ip: string) => { const { FLOOD: near, LOCAL_HUB: hub } = c.env; return near ? !!hub || (await near.limit({ key: ip })).success : !hub || hub.burst('all:' + ip, FLOOD, 6e4); };
+// One address hammering us is turned away before anything else is looked at. Cloudflare counts close to the visitor (FLOOD in wrangler.jsonc), so a flood never reaches the database or the Hub; writes come past here a second time inside the Hub and are not counted again. If Cloudflare can't count, let people in rather than stop everyone
+const FLOOD = 1500, calm = async (c: OpenCtx, ip: string) => { const { FLOOD: near, LOCAL_HUB: hub } = c.env; return near ? !!hub || await near.limit({ key: ip }).then(r => r.success, () => true) : !hub || hub.burst('all:' + ip, FLOOD, 6e4); };
 // Names every object already has. Nobody needs to send them, and they would change how the data behaves, so refuse the whole request
 const ODD = new Set(['__proto__', 'constructor', 'toString', 'valueOf', 'toJSON']), plain = (k: string, v: unknown) => { if (ODD.has(k)) throw new SyntaxError(k); return v; }, BUSY = 'Too many attempts. Please try again later.';
 

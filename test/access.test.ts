@@ -122,6 +122,10 @@ test('flooding: one address is stopped, everyone else goes on', async () => {
   const ws = new WebSocket(B.replace('http', 'ws') + '/api/ws', { headers: { cookie: u.c! } } as unknown as string[]); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
   const closed = new Promise<number>(ok => { ws.onclose = e => ok(e.code); }); for (let i = 0; i < 301; i++) ws.send('{"t":"view","room":null}'); assert.equal(await closed, 1008);
 });
+test('Cloudflare’s own counter: stops when it says so, and the site stays up when it is out of order', async () => {
+  const get = async (limit: () => Promise<{ success: boolean }>) => (await app.request('/api/nothing-here', { headers: { 'cf-connecting-ip': '203.0.113.1' } }, { FLOOD: { limit }, DB: { isMysql: true, get: async () => null }, HUB: { idFromName: () => 1, get: () => ({ burst: () => true }) } })).status;
+  assert.deepEqual([await get(async () => ({ success: true })), await get(async () => ({ success: false })), await get(() => Promise.reject(new Error('out of order')))], [401, 429, 401]);
+});
 test('uploads: a limit per person and per address', async () => {
   const used = new Map<string, number>(), c = (id: number, ip: string) => ({ env: { CLIENT_IP: ip }, req: {}, var: { user: { id }, hub: { limit: (k: string, max: number, _: number, n: number) => { const t = (used.get(k) || 0) + n; if (t > max) return false; used.set(k, t); return true; } } } }) as unknown as Ctx, stop = { code: 429 };
   for (let id = 1; id <= 10; id++) await quota(c(id, '203.0.113.1'), 2e8); await assert.rejects(quota(c(1, '203.0.113.2'), 1), stop); await assert.rejects(quota(c(11, '203.0.113.1'), 1), stop); await quota(c(11, '203.0.113.2'), 1);
