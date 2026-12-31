@@ -4,6 +4,7 @@ import { MIN_REPORTS, RATIOS, needed } from '../../shared/report.ts';
 import { useRouter } from 'vue-router';
 import BaseModal from '../components/BaseModal.vue';
 import Btn from '../components/Btn.vue';
+import Extra from '../components/Extra.vue';
 import Icon from '../components/Icon.vue';
 import { MAPS } from '../../shared/maps.ts';
 import { api } from '../lib/api.ts';
@@ -59,6 +60,7 @@ function leave() {
     </div>
     <button v-if="group.may.expenses" type="button" class="btn" @click="edit">{{ me.owner ? tr('Edit name, dates and rates') : tr('Edit rates') }}</button>
     <p class="small mute">{{ tripKeep() }}</p>
+    <Extra at="settings" />
     <button v-if="group.may.edit && !me.owner" type="button" class="btn bad" @click="leave">{{ tr('Leave this trip') }}</button>
   </BaseModal>
 </template>

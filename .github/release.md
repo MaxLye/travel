@@ -1,3 +1,9 @@
+## New in 1.1.0
+
+- You can add your own features in your own project and use this one as its core, without changing any file in here: own pages, server routes, tables, translations and more. See [Adding your own features](https://github.com/MaxLye/travel/blob/main/docs/extending.md).
+- The license is now [MPL-2.0](https://github.com/MaxLye/travel/blob/main/LICENSE). You share the files of this project that you change; what you add next to them is yours. Versions 1.0.0 to 1.0.2 stay under AGPL-3.0.
+- Nothing changes in the app itself, and updating needs no extra steps: load the new image and run `docker compose up -d`.
+
 ## Install
 
 Use `amd64` for most PCs, servers and NAS boxes, `arm64` for Raspberry Pi, Apple silicon and ARM NAS boxes.

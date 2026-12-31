@@ -13,7 +13,7 @@ const PEOPLE = 'FROM users WHERE is_ward=0 AND deleted_at IS NULL', SIZE = 50, l
 const allow = (c: Ctx) => need(c.var.user.admin, 404, 'Not found.'); // For anyone else this address does not exist
 const slow = (c: Ctx) => limit(c, 'admin:' + c.var.user.id, 300, 6e5);
 // The history entry goes into the same batch as the change, so nothing can change without a record
-const note = (db: Db, uid: number, data: Change) => db.q('INSERT INTO admin_log(user_id,data,at) VALUES(?,?,?)', uid, JSON.stringify(data), now());
+export const note = (db: Db, uid: number, data: Change) => db.q('INSERT INTO admin_log(user_id,data,at) VALUES(?,?,?)', uid, JSON.stringify(data), now());
 
 admin.get('/admin/people', async c => {
   allow(c); const { db } = c.var, q = (c.req.query('q') || '').trim().slice(0, 100), before = Number(c.req.query('before')) || 0;

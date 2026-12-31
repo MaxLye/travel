@@ -5,6 +5,7 @@ import { LOCKED } from '../../shared/expense.ts';
 import { KINDS, STALE, metres, pointOf } from '../../shared/place.ts';
 import Avatar from '../components/Avatar.vue';
 import Btn from '../components/Btn.vue';
+import Extra from '../components/Extra.vue';
 import Icon from '../components/Icon.vue';
 import MapPick from '../components/MapPick.vue';
 import PlaceMap from '../components/PlaceMap.vue';
@@ -69,6 +70,7 @@ const WHY = { denied: 'Location access is blocked, so your position isn’t upda
       <div class="two"><button type="button" class="btn" @click="ui.open(PlaceDialog)">{{ mine.here ? tr('Change time') : tr('Use this device') }}</button><Btn class="danger" :action="stop">{{ tr('Stop sharing') }}</Btn></div></div>
     <div v-else-if="group.may.edit" class="card stack sharing"><div class="row"><Icon n="map" /><div class="grow"><h3>{{ tr('You’re not sharing your location') }}</h3><div class="small mute">{{ tr('You can still use the map and see others. They just can’t see you.') }}</div></div></div><button type="button" class="btn main" @click="ui.open(PlaceDialog)">{{ tr('Share my location') }}</button></div>
     <p v-if="error" class="card">{{ error }} <button type="button" class="btn sm" @click="load">{{ tr('Try again') }}</button></p>
+    <Extra at="map" :aiming="!!aim" :n="spots.length" />
     <div v-if="ready || error" ref="top" class="maptop"><PlaceMap ref="map" v-model:follow="follow" :people="people" :spots="spots" :home="homeOf(group.data!.group)" :base="base" :gkey="key" :dark="dark" :aim="!!aim" @spot="openSpot" />
       <div v-if="!aim" class="mapbtns"><button v-if="may" type="button" class="btn sm" @click="take()"><Icon n="plus" />{{ tr('Add place') }}</button><button v-if="people.length + spots.length && follow !== 'all'" type="button" class="btn sm" @click="follow = 'all'">{{ tr('Show all') }}</button></div></div>
     <div v-if="aim" class="card stack aiming"><div><h3>{{ aim.spot ? tr('Where should “{name}” go?', { name: aim.spot.name }) : tr('Move the map to the spot you want') }}</h3><p class="small mute">{{ tr('The tip of the marker is the exact spot. Zoom in to be more precise.') }}</p></div>
@@ -86,6 +88,7 @@ const WHY = { denied: 'Location access is blocked, so your position isn’t upda
       <p v-else class="card mute">{{ may ? tr('No places yet. Tap “Add place” on the map to mark a hotel, meeting point or restaurant for everyone.') : tr('No places yet.') }}</p>
       <p v-if="spots.length" class="small mute">{{ may ? tr('Tap a place in the list to show it on the map, then tap its marker to open, edit or delete it.') : tr('Tap a place in the list to show it on the map, then tap its marker to open it.') }}</p>
       <p v-if="!may && group.may.edit" class="small mute">{{ tr('Only the owner and plan managers can add places. To add some, ask the owner for permission under Members.') }}</p></section>
+    <Extra at="places" :aiming="!!aim" :n="spots.length" />
     <section class="card"><MapPick here /></section>
   </div></div>
 </template>

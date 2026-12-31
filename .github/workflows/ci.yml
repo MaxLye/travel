@@ -16,6 +16,7 @@ jobs:
           - { name: Type check, run: npm run check }
           - { name: Backend on Cloudflare, run: npm run build && npm run test:d1 }
           - { name: Backend on Node, run: npm run build && npm run test:mysql }
+          - { name: Extension example, run: npm run test:extension }
           - { name: Browser on Cloudflare, run: npm run build && npm run test:e2e:d1 }
           - { name: Browser on Node, run: npm run build && npm run test:e2e:mysql }
     name: ${{ matrix.name }}

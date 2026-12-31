@@ -1,0 +1,6 @@
+{
+  // With the fields it adds, the code of the core has to pass the check as well
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["esnext", "dom", "dom.iterable"], "types": ["node", "@cloudflare/workers-types"] },
+  "include": ["."], "exclude": ["src", "dist", ".wrangler"]
+}

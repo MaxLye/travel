@@ -2,11 +2,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-export const ROOT = path.join(import.meta.dirname, '..');
+import { ROOT, WRANGLER } from './root.ts';
+export { ROOT };
 export function wrangler(args: string[], opt?: { input?: string; ok?: false }): string;
 export function wrangler(args: string[], opt: { ok: true }): { ok: boolean; out: string }; // Do not throw on failure; the caller checks the result
 export function wrangler(args: string[], { input, ok = false }: { input?: string; ok?: boolean } = {}) {
-  const r = spawnSync(process.execPath, [process.env.WRANGLER_JS || path.join(ROOT, 'node_modules/wrangler/bin/wrangler.js'), ...args], { cwd: ROOT, input, encoding: 'utf8', maxBuffer: 1e9, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' } });
+  const r = spawnSync(process.execPath, [WRANGLER(), ...args], { cwd: ROOT, input, encoding: 'utf8', maxBuffer: 1e9, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' } });
   if (r.status !== 0 && !ok) throw new Error(`wrangler ${args.slice(0, 3).join(' ')} failed:\n${r.stdout}\n${r.stderr}`);
   return ok ? { ok: r.status === 0, out: r.stdout + r.stderr } : r.stdout;
 }

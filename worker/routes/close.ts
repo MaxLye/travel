@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { ints, loginKey, need, now, str, token } from '../util.ts';
 import { changed, log } from '../common.ts';
 import { leaveCircles } from '../circles.ts';
+import { userColumns } from '../extend.ts';
 import { purge } from '../expire.ts';
 import { push } from '../push.ts';
 import { clearSid } from '../session.ts';
@@ -45,7 +46,7 @@ close.post('/me/delete', async c => {
     db.q('UPDATE invites SET revoked_at=?,revoked_by=? WHERE creator_id=? AND revoked_at IS NULL', at, me, me),
     ...['contacts', 'push_subs', 'twofa', 'recovery_codes', 'passkeys', 'auth_steps', 'aliases', 'room_reads', 'places', 'sessions'].map(t => db.q(`DELETE FROM ${t} WHERE user_id=?`, me)),
     // The name stays so other people's expenses still make sense; the username changes, so anyone can register it again without any link to this account
-    db.q("UPDATE users SET login=?,login_key=?,pass='-',theme=NULL,lang=NULL,clock=NULL,map=NULL,map_look=NULL,avatar=NULL,admin=0,deleted_at=? WHERE id=?", gone, gone, at, me)]);
+    db.q(`UPDATE users SET login=?,login_key=?,pass='-',theme=NULL,lang=NULL,clock=NULL,map=NULL,map_look=NULL,avatar=NULL,admin=0,${Object.keys(userColumns()).map(k => k + '=NULL,').join('')}deleted_at=? WHERE id=?`, gone, gone, at, me)]);
   await dropAvatar(c, face);
   clearSid(c); await hub.dropOthers(me, null); await away.told(); // Close the live connections of every device
   for (const g of groups) if (!g.alone) {

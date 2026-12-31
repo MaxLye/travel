@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { start, type Res } from './backend.ts';
 import { base32, codeAt, matchStep, stepOf, unbase32 } from '../worker/totp.ts';
 
@@ -99,8 +100,8 @@ test('passkey', async () => {
   const list = (await c.ok('GET', '/me/security')).passkeys; assert.equal(list.length, 1); assert.ok(list[0].last_used_at && list[0].name === 'My phone' && !list[0].public_key);
   await d.no(404, 'POST', '/me/passkeys/remove', { id: list[0].id, password: P }); await c.no(403, 'POST', '/me/passkeys/remove', { id: list[0].id, password: 'x' }); await c.ok('POST', '/me/passkeys/remove', { id: list[0].id, password: P }); await new U().no(401, 'POST', '/login/passkey', await go());
   if (kind === 'mysql') { // Reset by an admin
-    const run = (...a: string[]) => execFileSync(process.execPath, ['--import', 'tsx', 'scripts/reset-password.ts', 'CARA', ...a], { encoding: 'utf8' }), pw = (t: string) => /temporary password: ([\w-]+)/.exec(t)![1];
-    const r1 = run(); assert.match(r1, /still needs an app code/); assert.ok((await new U().ok('POST', '/login', { login: 'cara', password: pw(r1) })).twofa);
-    const r2 = run('--clear-2fa'); const u = new U(), l = await u.ok('POST', '/login', { login: 'cara', password: pw(r2) }); assert.ok(!l.twofa && l.renew); await u.ok('POST', '/login/renew', { step: l.step, password: P }); assert.equal((await u.ok('GET', '/me')).user.login, 'cara');
+    const run = async (...a: string[]) => (await promisify(execFile)(process.execPath, ['--import', 'tsx', 'scripts/reset-password.ts', 'CARA', ...a])).stdout, pw = (t: string) => /temporary password: ([\w-]+)/.exec(t)![1];
+    const r1 = await run(); assert.match(r1, /still needs an app code/); assert.ok((await new U().ok('POST', '/login', { login: 'cara', password: pw(r1) })).twofa);
+    const r2 = await run('--clear-2fa'); const u = new U(), l = await u.ok('POST', '/login', { login: 'cara', password: pw(r2) }); assert.ok(!l.twofa && l.renew); await u.ok('POST', '/login/renew', { step: l.step, password: P }); assert.equal((await u.ok('GET', '/me')).user.login, 'cara');
   }
 });

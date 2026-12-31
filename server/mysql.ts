@@ -1,5 +1,6 @@
 // MySQL for the Node edition: the same interface as makeDb in worker/util.ts, so the routes do not need to know which one they have. The tables are explained in migrations/0001_init.sql
 import mysql, { type Pool, type PoolConnection, type PoolOptions, type ResultSetHeader, type RowDataPacket } from 'mysql2/promise';
+import { moreTables, userColumns } from '../worker/extend.ts';
 import { fill } from '../worker/util.ts';
 import type { Arg, MysqlDb, Result, Stmt } from '../worker/types.ts';
 
@@ -93,8 +94,9 @@ export async function openDb(config: PoolOptions, { schema = true } = {}): Promi
 }
 
 async function setup(pool: Pick<Pool, 'execute'> & { query(sql: string): Promise<[RowDataPacket[], unknown]> }) {
-  for (const [t, cols] of Object.entries(TABLES)) await pool.query(`CREATE TABLE IF NOT EXISTS ${t}(${cols}) ENGINE=InnoDB DEFAULT ${U}`);
+  for (const [t, cols] of Object.entries({ ...TABLES, ...moreTables() })) await pool.query(`CREATE TABLE IF NOT EXISTS ${t}(${cols}) ENGINE=InnoDB DEFAULT ${U}`);
   // To add a column later: check with SHOW COLUMNS first and ALTER TABLE only if it is missing, so existing databases catch up when they start
+  for (const [k, type] of Object.entries(userColumns())) if (!(await pool.query(`SHOW COLUMNS FROM users WHERE Field='${k}'`))[0].length) await pool.query(`ALTER TABLE users ADD ${k} ${type}`);
   // Records can only be added: expense changes, joins and site admin actions cannot be edited or deleted
   try {
     for (const t of ['activity', 'joins', 'admin_log']) for (const w of ['UPDATE', 'DELETE'])

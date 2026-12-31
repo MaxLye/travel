@@ -4,11 +4,11 @@
 // Then run: npm run cf -- d1 execute DB --remote --file out.private.sql
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { TABLES } from '../worker/backup.ts';
+import { allTables } from '../worker/backup.ts';
 import { fileKey } from '../worker/webp.ts';
 import type { MessageRow } from '../worker/types.ts';
 
-const [src, out] = process.argv.slice(2);
+const [src, out] = process.argv.slice(2), TABLES = allTables();
 if (!src || !out) { console.error('Usage: node --import tsx scripts/to-d1.ts <mysql|backup file> <output.private.sql>'); process.exit(1); }
 type Value = string | number | null;
 let data: Record<string, Record<string, Value>[]>;

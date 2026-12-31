@@ -1,6 +1,6 @@
 {
-  // Backend, shared code, Node server, scripts and backend tests. The pages are in src/tsconfig.json; browser tests, and the theme test that needs browser features, are in test/e2e/tsconfig.json
+  // Backend, shared code, Node server, scripts and backend tests. The pages are in src/tsconfig.json; browser tests, and the theme test that needs browser features, are in test/e2e/tsconfig.json, the example extension has its own
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "lib": ["esnext"], "types": ["node", "@cloudflare/workers-types"] },
-  "include": ["worker", "shared", "server", "scripts", "test", "vite.config.ts"], "exclude": ["test/e2e", "test/theme.test.ts"]
+  "include": ["worker", "shared", "server", "scripts", "test", "vite.config.ts"], "exclude": ["test/e2e", "test/theme.test.ts", "test/extension"]
 }

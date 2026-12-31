@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import Avatar from '../components/Avatar.vue';
+import Extra from '../components/Extra.vue';
 import Icon from '../components/Icon.vue';
 import { tr } from '../lib/i18n.ts';
 import ExpenseDetail from '../dialogs/ExpenseDetail.vue';
@@ -23,7 +24,7 @@ const sub = (e: ExpenseView) => [e.place, tr('Paid by {name}', { name: group.nm(
       <div class="row wrap"><div v-for="[t, v] in sums" :key="t"><div class="small">{{ t }}</div><b class="num">{{ money(v, g.base) }}</b></div></div>
     </section>
     <div v-if="group.may.edit" style="display:contents"><button type="button" class="btn gold fab" @click="ui.open(ExpenseForm)"><Icon n="plus" />{{ tr('Add') }}</button></div>
-    <section v-for="{ d, list, sum } in days" :key="d">
+    <template v-for="({ d, list, sum }, i) in days" :key="d"><Extra at="day" :i="i" :sizes="days.map(x => x.list.length)" /><section>
       <div class="day"><h2>{{ dayLabel(g, d) ? `${dayLabel(g, d)} · ${dayText(d)}` : dayText(d) }}</h2><span class="num small mute">{{ money(sum, g.base) }}</span></div>
       <div class="list">
         <button v-for="e in list" :key="e.id" type="button" @click="ui.open(ExpenseDetail, { id: e.id })">
@@ -31,7 +32,7 @@ const sub = (e: ExpenseView) => [e.place, tr('Paid by {name}', { name: group.nm(
           <div style="text-align:right"><b v-if="e.amount" class="num">{{ money(e.amount, e.currency) }}</b><span v-else class="tag gold">{{ tr('Amount needed') }}</span><div v-if="SYNC[e.sync!]"><span class="tag sync" :class="e.sync">{{ tr(SYNC[e.sync!]!) }}</span></div><div class="small mute num">{{ !e.amount ? '' : e.my_share == null ? tr('Not included') : tr('Mine {x}', { x: money(e.my_share, g.base) }) }}</div></div>
         </button>
       </div>
-    </section>
+    </section></template>
     <div v-if="!days.length" class="card empty">{{ !group.may.edit ? tr('Nothing spent yet') : tr('No expenses yet. Add the first one you paid for.') }}</div>
   </div>
 </template>

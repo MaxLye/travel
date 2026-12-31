@@ -2,7 +2,6 @@
 // One folder per day, keeping the newest KEEP. Photos and recordings that have not changed share space through hard links.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { createGzip, createGunzip } from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
@@ -12,8 +11,9 @@ import { dbConfig } from './config.ts';
 import { CONFIG_KEYS, useEnv } from '../worker/config.ts';
 import { fileKey } from '../worker/webp.ts';
 import { dayOf } from '../shared/keep.ts';
+import { ROOT } from '../scripts/root.ts';
 
-const DATA = process.env.DATA_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
+const DATA = process.env.DATA_DIR || path.join(ROOT, 'data');
 const DEST = process.env.BACKUP_DIR || '';
 if (!DEST) throw new Error('BACKUP_DIR (where to put backups) is not set. See .env.example');
 const KEEP = Number(process.env.BACKUP_KEEP || 14);

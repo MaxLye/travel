@@ -7,6 +7,7 @@ import type { ApiError } from './lib/api.ts';
 import AuthView from './views/AuthView.vue';
 import SideBar from './components/SideBar.vue';
 import ErrorPage from './components/ErrorPage.vue';
+import Extra from './components/Extra.vue';
 import ShareBar from './components/ShareBar.vue';
 import SyncBar from './components/SyncBar.vue';
 
@@ -30,6 +31,7 @@ watch(() => ui.message, m => { const t = toastEl.value; if (!t?.showPopover) ret
     <div v-else class="shell">
       <SideBar />
       <main class="main" :class="route.meta.cls"><SyncBar /><ShareBar /><RouterView /></main>
+      <Extra at="shell" />
     </div>
   </template>
   <component :is="d.comp" v-for="d in ui.dialogs" :key="d.id" v-bind="d.props" @close="ui.close(d.id)" />

@@ -1,0 +1,4 @@
+{
+  "extends": "../../../src/tsconfig.json",
+  "include": [".", "../shared.ts", "../../../src"], "exclude": ["../../../src/sw.ts"]
+}

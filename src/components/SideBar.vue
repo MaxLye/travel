@@ -8,6 +8,7 @@ import { useUi } from '../stores/ui.ts';
 import Avatar from './Avatar.vue';
 import Badge from './Badge.vue';
 import Brand from './Brand.vue';
+import Extra from './Extra.vue';
 import TalkFace from './TalkFace.vue';
 const session = useSession(), ui = useUi(), route = useRoute();
 const at = (u: string) => ({ on: route.path === u || route.path.startsWith(u + '/') });
@@ -25,6 +26,6 @@ const at = (u: string) => ({ on: route.path === u || route.path.startsWith(u + '
       <div class="cap">{{ tr('Direct messages and groups') }}</div>
       <RouterLink v-for="t in session.talks" :key="t.to" :to="t.to" :class="at(t.to)"><TalkFace :t="t" /><span class="grow clip">{{ t.name }}</span><Badge :n="t.n" :at="t.called" /></RouterLink>
     </nav>
-    <div class="foot"><RouterLink to="/me" :class="at('/me')"><Avatar :id="session.me!.user.id" :name="session.me!.user.name" /><span class="grow">{{ session.me!.user.name }}<div class="small mute">{{ tr('Profile and notifications') }}</div></span></RouterLink></div>
+    <div class="foot"><Extra at="side" /><RouterLink to="/me" :class="at('/me')"><Avatar :id="session.me!.user.id" :name="session.me!.user.name" /><span class="grow">{{ session.me!.user.name }}<div class="small mute">{{ tr('Profile and notifications') }}</div></span></RouterLink></div>
   </aside>
 </template>

@@ -2,6 +2,7 @@
 import { onMounted } from 'vue';
 import Avatar from '../components/Avatar.vue';
 import Badge from '../components/Badge.vue';
+import Extra from '../components/Extra.vue';
 import InfoLinks from '../components/InfoLinks.vue';
 import TalkList from '../components/TalkList.vue';
 import TopBar from '../components/TopBar.vue';
@@ -26,6 +27,7 @@ const sub = (g: GroupItem) => [g.start_date && dayText(g.start_date) + (g.end_da
       <div v-if="session.me!.groups.length" class="list"><RouterLink v-for="g in session.me!.groups" :key="g.id" :to="`/g/${g.id}`"><div class="grow"><h3>{{ g.name }}</h3><div class="small mute">{{ sub(g) }}</div><div v-if="g.photos_due" class="small out">{{ tr('Photos will be deleted on {date}', { date: g.photos_due }) }}</div></div><Badge :n="g.unread" :at="!!g.called" /></RouterLink></div>
       <div v-else class="card empty">{{ tr('No trips yet. Create one, or join with an invitation from a friend.') }}</div>
     </section>
+    <Extra at="home" />
     <section class="stack">
       <div class="row between"><h2>{{ tr('Direct messages and groups') }}</h2><button v-if="session.me!.groups.length || session.talks.length" type="button" class="btn sm" @click="ui.open(PeopleDialog)">{{ tr('New group') }}</button></div>
       <TalkList v-if="session.talks.length" />

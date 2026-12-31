@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import Avatar from '../components/Avatar.vue';
+import Extra from '../components/Extra.vue';
 import { tr } from '../lib/i18n.ts';
 import ExpenseDetail from '../dialogs/ExpenseDetail.vue';
 import GroupDialog from '../dialogs/GroupDialog.vue';
@@ -38,6 +39,7 @@ const parts = (b: Balance) => { const l = ([['Paid {x}', b.paid], ['Share {x}', 
       <p v-if="group.locked && !x.me.owner && x.transfers.some(t => act(t))" class="small mute">{{ tr('Paid someone? Press “I paid” and they’ll confirm. Got money? Press “Got it” and it’s recorded right away.') }}</p>
       <div v-if="!x.transfers.length" class="card empty">{{ tr('All settled. Nobody needs to pay.') }}</div>
     </section>
+    <Extra at="settle" :n="1" :empty="!x.expenses.length" />
     <section class="stack">
       <div><h2>{{ tr('Totals per person') }}</h2><p class="small mute">{{ tr('Everything converted to {c}', { c: curName(base) }) }}</p></div>
       <div class="list totals"><div v-for="{ h, m, b, cls } in rows" :key="h.user_id" :class="cls">
@@ -46,12 +48,14 @@ const parts = (b: Balance) => { const l = ([['Paid {x}', b.paid], ['Share {x}', 
         <div v-if="!m.is_ward" class="net"><b class="num" :class="{ in: h.net! > 0, out: h.net! < 0 }">{{ h.net ? `${h.net > 0 ? tr('Gets back') : tr('Owes')} ${comma(Math.abs(h.net), base)}` : tr('Settled') }}</b><div v-if="h.wards!.length" class="small mute">{{ tr('incl. {n} managed', { n: h.wards!.length }) }}</div></div>
       </div></div>
     </section>
+    <Extra at="settle" :n="2" :empty="!x.expenses.length" />
     <section class="card stack">
       <div class="row between"><h2>{{ tr('Spending and rates') }}</h2><button v-if="group.may.expenses" type="button" class="btn sm" @click="ui.open(GroupDialog, { g: x.group, owner: x.me.owner })">{{ tr('Edit rates') }}</button></div>
       <div v-for="[c, v] in spent" :key="c" class="row between">{{ curName(c) }}<b class="num">{{ money(v, c) }}</b></div>
       <div v-for="[c, r] in rates" :key="c" class="row between mute">{{ tr('Exchange rate') }}<span class="num">1 {{ base }} = {{ r }} {{ c }}</span></div>
       <p v-if="!rates.length && !x.total" class="mute">{{ tr('Nothing spent yet') }}</p>
     </section>
+    <Extra v-if="paidBack.length" at="settle" :n="3" :empty="false" />
     <section v-if="paidBack.length" class="stack">
       <h2>{{ tr('Repayments') }}</h2>
       <div class="list"><button v-for="e in paidBack" :key="e.id" type="button" @click="ui.open(ExpenseDetail, { id: e.id })"><Avatar :id="e.payer_id" :name="group.real(e.payer_id)" /><div class="grow">{{ tr('{from} paid back {to}', { from: group.nm(e.payer_id, true), to: group.nm(e.users[0]) }) }}<div class="small mute">{{ [at(e), e.photos.length && tr('{n} photo || {n} photos', { n: e.photos.length })].filter(Boolean).join(' · ') }}</div><span v-if="SYNC[e.sync!]" class="tag sync" :class="e.sync">{{ tr(SYNC[e.sync!]!) }}</span></div><b class="num">{{ money(e.amount, e.currency) }}</b></button></div>

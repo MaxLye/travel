@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import BaseModal from '../components/BaseModal.vue';
+import Extra from '../components/Extra.vue';
 import SaveImage from '../components/SaveImage.vue';
 import { guide, type Topic } from '../lib/guide.ts';
 import { tr } from '../lib/i18n.ts';
@@ -18,6 +19,7 @@ onBeforeUnmount(() => eye?.disconnect());
 
 <template>
   <BaseModal :title="tr('User guide')" help="none" @close="emit('close')">
+    <template #head><Extra at="guide" /></template>
     <div class="guidebar"><select name="chapter" :value="now" :aria-label="tr('Jump to chapter')" @change="go(Number(($event.target as HTMLSelectElement).value))"><option v-for="(c, i) in g.chapters" :key="c.key" :value="i">{{ c.title }}</option></select><SaveImage class="sm" :url="g.pdf" :name="tr('Easy Travel user guide')" :label="tr('Download PDF')" /></div>
     <div ref="box" class="guide"><img v-for="x in g.pages" :key="x.n" :data-n="x.n" :src="x.src" :width="g.w" :height="g.h" loading="lazy" decoding="async" :alt="tr('Page {n}: {title}', { n: x.n, title: x.title })"></div>
   </BaseModal>

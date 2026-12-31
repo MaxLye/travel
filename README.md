@@ -193,7 +193,7 @@ The database, storage and push keys are created for you. Make a site admin with 
 
 ## Development
 
-Built with TypeScript, Vue 3 and Hono. [docs/development.md](docs/development.md) covers running it locally, how the code is laid out and the rules behind each feature. Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Built with TypeScript, Vue 3 and Hono. [docs/development.md](docs/development.md) covers running it locally, how the code is laid out and the rules behind each feature. [docs/extending.md](docs/extending.md) shows how to add your own features without changing this project, so updates stay easy. Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Found a security problem? Please read [SECURITY.md](SECURITY.md) instead of posting it publicly.
 

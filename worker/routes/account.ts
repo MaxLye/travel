@@ -6,10 +6,11 @@ import { isMap } from '../../shared/maps.ts';
 import { config } from '../../shared/config.ts';
 import { changed, knows, langOf, num } from '../common.ts';
 import { myCircles } from '../circles.ts';
+import { ext } from '../extend.ts';
 import { clearSid, startSession } from '../session.ts';
 import { sharing, stopPlaces } from './places.ts';
 import { enter, newStep, twofaOn } from './security.ts';
-import type { Contact, Dm, GroupItem, Guest, Me } from '../../shared/types.ts';
+import type { Contact, Dm, GroupItem, Guest, Me, MeUser, MoreGuest, MoreMe, MoreUser } from '../../shared/types.ts';
 import { readSettings } from '../site.ts';
 import type { AppEnv, OpenEnv, UserRow } from '../types.ts';
 
@@ -38,7 +39,8 @@ open.post('/register', async c => {
 // Needed by the pages before sign-in and by the privacy page
 open.get('/site', async c => {
   const { PUBLIC_URL: to, LOCAL_HUB } = c.env, u = new URL(c.req.url); // home: the https address to open instead; null if there is none. Cloudflare always has one
-  return c.json({ ...await readSettings(c.var.db), config, home: to ? to.startsWith('https:') ? to : null : LOCAL_HUB ? null : 'https://' + u.host } satisfies Guest);
+  const out = { ...await readSettings(c.var.db), config, home: to ? to.startsWith('https:') ? to : null : LOCAL_HUB ? null : 'https://' + u.host } satisfies Omit<Guest, keyof MoreGuest> as Guest;
+  for (const e of ext) await e.guest?.(c, out); return c.json(out);
 });
 open.post('/login', async c => {
   const { body, db, hub } = c.var, login = loginKey(str(body.login, 100, 'Username'));
@@ -84,7 +86,8 @@ account.get('/me', async c => {
   for (const d of dms) d.user_id = d.room.split(':').slice(1).map(Number).find(x => x !== me)!;
   const names = new Map(dms.length ? (await db.all<{ id: number; name: string; avatar: string | null }>(`SELECT id,name,avatar FROM users WHERE id IN (${ints(dms.map(d => d.user_id))})`)).map(u => [u.id, u]) : []);
   for (const d of dms) { const u = names.get(d.user_id)!; d.name = u?.name; d.avatar = u?.avatar ?? null; if (d.kind !== 'text') d.last = translate(langOf(c), { image: 'Photo', voice: 'Voice message', deleted: 'Message deleted' }[d.kind as 'image' | 'voice' | 'deleted']); }
-  return c.json({ user: { id: me, login: user.login, name: user.name, theme: user.theme, lang: langFor(c.req.header('x-lang'), user.lang), clock: user.clock === 12 ? 12 : 24, map: user.map, look: user.map_look, avatar: user.avatar, admin: !!user.admin }, contacts, groups, dms, circles: await myCircles(db, me, UNREAD, CALLED), aliases: Object.fromEntries(aliases.map(a => [a.target_id, a.name])), sharing: await sharing(db, user), vapid: c.env.VAPID_PUBLIC_KEY || null, gmap: c.env.GOOGLE_MAPS_KEY || null, config } satisfies Me); // The Google Maps key is always visible in the browser; its own restrictions keep others from using it
+  const out = { user: { id: me, login: user.login, name: user.name, theme: user.theme, lang: langFor(c.req.header('x-lang'), user.lang), clock: user.clock === 12 ? 12 : 24, map: user.map, look: user.map_look, avatar: user.avatar, admin: !!user.admin }, contacts, groups, dms, circles: await myCircles(db, me, UNREAD, CALLED), aliases: Object.fromEntries(aliases.map(a => [a.target_id, a.name])), sharing: await sharing(db, user), vapid: c.env.VAPID_PUBLIC_KEY || null, gmap: c.env.GOOGLE_MAPS_KEY || null, config } satisfies Omit<Me, keyof MoreMe | 'user'> & { user: Omit<MeUser, keyof MoreUser> } as Me; // The Google Maps key is always visible in the browser; its own restrictions keep others from using it
+  for (const e of ext) await e.me?.(c, out); return c.json(out);
 });
 account.put('/me', async c => {
   const { user, body, db } = c.var, name = str(body.name, 40, 'Name'), list = readContacts(body.contacts);

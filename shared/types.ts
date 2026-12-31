@@ -92,19 +92,23 @@ export interface Circle {
 }
 export interface Sharing { id: number; left: number; here: boolean; using?: boolean }
 export type Look = 'light' | 'dark';
-export interface MeUser { id: number; login: string; name: string; theme: string | null; lang: Lang | null; clock: 12 | 24; map: MapId | null; look: Look | null; avatar: string | null; admin: boolean }
+export interface MoreUser {} // These three are empty here: an extension adds its own fields to them (see docs/extending.md)
+export interface MoreMe {}
+export interface MoreGuest {}
+export interface MeUser extends MoreUser { id: number; login: string; name: string; theme: string | null; lang: Lang | null; clock: 12 | 24; map: MapId | null; look: Look | null; avatar: string | null; admin: boolean }
 // ---------- Site admin ----------
 export interface AdminPerson { id: number; name: string; login: string; admin: boolean }
 export interface AdminPeople { people: AdminPerson[]; more: boolean; total: number }
 export interface TempPass { login: string; password: string; twofa: boolean } // The temporary password after a reset
 export interface Settings { contact: string } // What a site admin can change on the website
-// Admin history. uid is the person affected, who is their name
-export type Change = { act: 'pass'; uid: number } | { act: 'contact'; was: string; is: string };
+// Admin history: act → what else is stored. uid is the person affected, who is their name
+export interface Changes { pass: { uid: number }; contact: { was: string; is: string } }
+export type Change = { [K in keyof Changes]: { act: K } & Changes[K] }[keyof Changes];
 export interface AdminNote { id: number; user_id: number; name: string; at: number; data: Change; who?: string }
 export interface AdminLog { items: AdminNote[]; more: boolean }
 
-export interface Guest extends Settings { config: Config; home: string | null } // Visible without signing in
-export interface Me {
+export interface Guest extends Settings, MoreGuest { config: Config; home: string | null } // Visible without signing in
+export interface Me extends MoreMe {
   user: MeUser; contacts: Contact[]; groups: GroupItem[]; dms: Dm[]; circles: Circle[]; aliases: Record<string, string>; sharing: Sharing[]; vapid: string | null; gmap: string | null; config: Config;
 }
 

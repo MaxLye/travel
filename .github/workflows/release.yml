@@ -16,8 +16,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: The tag must match the version in package.json
-        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - name: The tag must match the version in package.json and the release notes
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME" && grep -qxF "## New in ${GITHUB_REF_NAME#v}" .github/release.md
       - run: docker build -t easy-travel:latest -t "easy-travel:${GITHUB_REF_NAME#v}" .
       - run: test/docker.sh easy-travel:latest
       - run: docker save easy-travel:latest "easy-travel:${GITHUB_REF_NAME#v}" | gzip -9 > "easy-travel-${{ matrix.arch }}.tar.gz"

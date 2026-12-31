@@ -8,6 +8,8 @@ export type Lang = 'zh-cn' | 'zh-tw' | 'en';
 export const FIRST: Lang = 'en'; // The default, when nothing was chosen and none of the browser's languages match
 export const LANGS: Record<Lang, string> = { 'zh-cn': '简体中文', 'zh-tw': '繁體中文', en: 'English' };
 export const DICT: Partial<Record<Lang, Record<string, string>>> = { 'zh-cn': hans, 'zh-tw': hant };
+// For extensions: their own texts, or another wording for one of ours. In English the key itself is the text, so an 'en' entry is only needed to change it
+export function addTexts(more: Partial<Record<Lang, Record<string, string>>>) { for (const l of Object.keys(more) as Lang[]) DICT[l] = { ...DICT[l], ...more[l] }; }
 export const isLang = (x: unknown): x is Lang => typeof x === 'string' && Object.hasOwn(LANGS, x);
 export function translate(lang: Lang, key: string, args?: Args): string {
   const d = DICT[lang]; let s = d && Object.hasOwn(d, key) ? d[key] : key.replace(/#[a-z]+$/, '');

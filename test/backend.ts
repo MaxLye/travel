@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, execFileSync, type ChildProcessByStdio } from 'node:child_process';
 import type { Readable } from 'node:stream';
+import { ROOT, WRANGLER } from '../scripts/root.ts';
 import type { Env } from '../worker/types.ts';
 
 export interface D1Env { DB: D1Database; FILES: R2Bucket }
@@ -16,7 +17,7 @@ export interface Backend {
 export type Call = [method: string, path: string, body?: object | null, headers?: Record<string, string>];
 export interface Res { s: number; j: any }
 
-const ROOT = path.join(import.meta.dirname, '..'), WR = path.join(ROOT, 'node_modules/wrangler/bin/wrangler.js');
+const WR = WRANGLER();
 const ENV = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' };
 export function vapidKeys() { const k = crypto.createECDH('prime256v1'); k.generateKeys(); return { publicKey: k.getPublicKey('base64url'), privateKey: Buffer.from(k.getPrivateKey('hex').padStart(64, '0'), 'hex').toString('base64url') }; }
 

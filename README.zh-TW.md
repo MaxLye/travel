@@ -193,7 +193,7 @@ npm start
 
 ## 開發
 
-TypeScript、Vue 3、Hono。怎麼在自己的電腦跑、程式怎麼分、每個功能的規則，寫在 [docs/development.md](docs/development.md)（英文）。歡迎開 issue 和 pull request，見 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。
+TypeScript、Vue 3、Hono。怎麼在自己的電腦跑、程式怎麼分、每個功能的規則，寫在 [docs/development.md](docs/development.md)（英文）。想加自己的功能又不改這個專案，讓以後更新一樣容易，做法在 [docs/extending.md](docs/extending.md)（英文）。歡迎開 issue 和 pull request，見 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。
 
 發現安全問題請看 [SECURITY.md](SECURITY.md)，不要公開貼出來。
 

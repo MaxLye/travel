@@ -4,6 +4,7 @@ import ActForm from '../components/ActForm.vue';
 import AvatarCard from '../components/AvatarCard.vue';
 import Btn from '../components/Btn.vue';
 import ClockCard from '../components/ClockCard.vue';
+import Extra from '../components/Extra.vue';
 import Icon from '../components/Icon.vue';
 import InfoLinks from '../components/InfoLinks.vue';
 import LangCard from '../components/LangCard.vue';
@@ -52,6 +53,7 @@ const logout = async () => { const n = sync.left.length; if (n) ui.confirm(tr('{
       <div><button type="button" class="btn sm" @click="rows.push(row())">{{ tr('Add contact detail') }}</button></div>
     </ActForm>
     <RouterLink v-if="session.me!.user.admin" class="card row" to="/admin" style="text-decoration:none;color:inherit"><div class="grow"><h2>{{ tr('Site admin#page') }}</h2><p class="small mute">{{ tr('Password resets, public contact and change log.') }}</p></div><Icon n="people" /></RouterLink>
+    <Extra at="me" />
     <LangCard /><ClockCard /><section class="card stack"><h2>{{ tr('Map') }}</h2><MapPick /></section><ThemeCard /><PushCard /><SecurityCard />
     <ActForm class="card" :action="changePw">
       <h2>{{ tr('Change password') }}</h2>

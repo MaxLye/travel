@@ -18,7 +18,7 @@ onMounted(() => load().catch(e => { state.value = (e as Error).message; }));
     <p v-if="state" class="card mute">{{ state }}</p>
     <ol v-else class="tl"><li v-for="n in rows" :key="n.id" class="update">
       <div><b>{{ n.name }}</b> {{ n.text }}</div><time class="small mute" :datetime="new Date(n.at).toISOString()">{{ when(n.at) }}</time>
-      <div v-if="n.lines.length" class="chg"><div v-for="l in n.lines" :key="l.label">{{ tr('{label}: ', { label: l.label }) }}<s>{{ l.before }}</s> → {{ l.after }}</div></div>
+      <div v-if="n.lines.length" class="chg"><div v-for="(l, i) in n.lines" :key="i"><template v-if="typeof l === 'object'">{{ tr('{label}: ', { label: l.label }) }}<s>{{ l.before }}</s> → {{ l.after }}</template><template v-else>{{ l }}</template></div></div>
     </li></ol>
     <div v-if="more"><Btn :action="() => load(true)">{{ tr('Show older history') }}</Btn></div>
   </div>

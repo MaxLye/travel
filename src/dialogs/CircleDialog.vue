@@ -5,6 +5,7 @@ import { MIN_REPORTS, RATIOS, needed } from '../../shared/report.ts';
 import ActForm from '../components/ActForm.vue';
 import Avatar from '../components/Avatar.vue';
 import BaseModal from '../components/BaseModal.vue';
+import Extra from '../components/Extra.vue';
 import Icon from '../components/Icon.vue';
 import MsgMenu from '../components/MsgMenu.vue';
 import { api } from '../lib/api.ts';
@@ -47,6 +48,7 @@ const menuItems = computed(() => { const u = menu.value && people.value.find(x =
       <p class="small mute" style="margin-top:8px">{{ voters >= MIN_REPORTS ? tr('With the current number of people, {need} reports against the same person mute them in this group until the owner or an admin lifts it. Reported messages are hidden at the same time.', { need: needed(c.ratio, voters) }) : tr('Too few people. A group needs at least 3 to report someone.') }}</p>
     </div>
     <p class="small mute">{{ talkKeep() }}</p>
+    <Extra at="settings" />
     <button type="button" class="btn bad" @click="leave">{{ tr('Leave group') }}</button>
   </BaseModal>
 </template>

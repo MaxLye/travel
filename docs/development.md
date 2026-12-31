@@ -1,6 +1,6 @@
 # Development notes
 
-For people who want to change the code. For installing and configuring it, see the [README](../README.md).
+For people who want to change the code. For installing and configuring it, see the [README](../README.md). To add your own features without changing it, see [Adding your own features](extending.md).
 
 The same code runs in two places. The SQL only uses syntax both databases support, and the tests run once on each:
 
@@ -19,8 +19,9 @@ The same code runs in two places. The SQL only uses syntax both databases suppor
 - `worker/` backend: `routes/` one file per feature, `hub.ts` write queue and live updates, `config.ts` reads the environment variables, `backup.ts` daily backup on Cloudflare
 - `shared/` used by both: `types.ts` data formats, `calc.ts` money (whole numbers in the smallest unit), `config.ts` the settings whoever hosts it can change
 - `server/` Node only: startup (`main.ts`), MySQL connection and tables, backup
-- `migrations/` the D1 tables. Don't edit one that has been released; add a new file for changes. Change `server/mysql.ts` at the same time (it upgrades itself at startup, see the notes there)
+- `migrations/` the D1 tables. Don't edit one that has been released; add a new file for changes, with a date at the start of its name (`20270105_what.sql`). Change `server/mysql.ts` at the same time (it upgrades itself at startup, see the notes there)
 - `scripts/` making a site admin, resetting a password, deploying to Cloudflare
+- `test/extension/` an example of [adding features from outside](extending.md), which is also the test for it
 - `guide/` the text of the user guide; the PDFs and images it produces are in `src/guide/`
 
 ## Running it on your computer
@@ -36,7 +37,7 @@ npm run check            # type check, a little over ten seconds
 npm test                 # type check and all tests; starts a temporary MySQL and never touches yours
 ```
 
-Running every test needs `mysqld`, `python3` and Chrome. To run a part of them: `npm run test:d1`, `npm run test:mysql`, `npm run test:e2e:d1`, `npm run test:e2e:mysql` (browser tests; put `ONLY=main,lang` in front to run just those flows). Offline features only work with the built files: `npm run build && npm start`.
+Running every test needs `mysqld`, `python3` and Chrome. To run a part of them: `npm run test:d1`, `npm run test:mysql`, `npm run test:extension`, `npm run test:e2e:d1`, `npm run test:e2e:mysql` (browser tests; put `ONLY=main,lang` in front to run just those flows). Offline features only work with the built files: `npm run build && npm start`.
 
 ## TypeScript
 

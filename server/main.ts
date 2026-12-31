@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { ROOT } from '../scripts/root.ts';
 import { app } from '../worker/app.ts';
 import { CONFIG_KEYS, useEnv } from '../worker/config.ts';
 import { expire } from '../worker/expire.ts';
@@ -16,7 +16,7 @@ import { openDb } from './mysql.ts';
 import type { HubEvent } from '../shared/types.ts';
 import type { Files, LocalHub } from '../worker/types.ts';
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), DIST = path.join(ROOT, 'dist');
+const DIST = path.join(ROOT, 'dist');
 const DATA = process.env.DATA_DIR || path.join(ROOT, 'data'), PORT = Number(process.env.PORT || 3108), HOST = process.env.HOST || '127.0.0.1', PUBLIC_URL = (process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '');
 if (PUBLIC_URL && !/^https?:\/\/[^/]+$/.test(PUBLIC_URL)) throw new Error(`PUBLIC_URL=${PUBLIC_URL} is not valid: write it as https://travel.example.com with nothing after it`);
 const PROXY = /^(1|true|yes|on)$/i.test(process.env.TRUST_PROXY || ''); // Behind a reverse proxy: take the visitor's address and https from its headers
@@ -108,7 +108,7 @@ server.on('upgrade', async (req, sock, head) => {
 });
 // Back up once a day, only if BACKUP_DIR is set (see backup.ts)
 function backup() {
-  const p = spawn(process.execPath, [...process.execArgv, path.join(ROOT, 'server/backup.ts')], { stdio: 'inherit' });
+  const p = spawn(process.execPath, [...process.execArgv, path.join(import.meta.dirname, 'backup.ts')], { stdio: 'inherit' });
   p.on('error', e => console.error('Backup failed', e)); p.on('exit', code => { if (code) console.error(`The backup did not finish (code ${code})`); });
 }
 let checkedDay = '';
