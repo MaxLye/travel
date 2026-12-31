@@ -2,7 +2,7 @@
 // People hosting it can rewrite them for their own site (and the translations in shared/i18n); the KEEP paragraph follows the retention settings
 export type Page = 'about' | 'privacy' | 'terms';
 export const KEEP = 'keep';
-export const SOURCE = 'https://github.com/MaxLye/travel'; // If you host a modified version, the AGPL asks you to change this to the address of your own source code
+export const SOURCE = 'https://github.com/MaxLye/travel'; // If you host a modified version, change this to where people can get the files you changed: the MPL asks for that
 export const TITLE: Record<Page, string> = { about: 'About Easy Travel', privacy: 'Privacy', terms: 'Terms of use' };
 export const TEXT: Record<Page, [string, string[]][]> = {
   about: [

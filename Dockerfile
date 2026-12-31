@@ -21,7 +21,7 @@ COPY server ./server
 COPY worker ./worker
 COPY shared ./shared
 COPY scripts ./scripts
-COPY tsconfig.json tsconfig.base.json ./
+COPY LICENSE tsconfig.json tsconfig.base.json ./
 # All settings come from environment variables; the empty .env keeps npm run from complaining that it is missing
 RUN touch .env && mkdir -p /data /backups && chown node:node /data /backups
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3108 DATA_DIR=/data

@@ -193,7 +193,7 @@ npm start
 
 ## 開發
 
-TypeScript、Vue 3、Hono。怎麼在自己的電腦跑、程式怎麼分、每個功能的規則，寫在 [docs/development.md](docs/development.md)（英文）。歡迎開 issue 和 pull request。
+TypeScript、Vue 3、Hono。怎麼在自己的電腦跑、程式怎麼分、每個功能的規則，寫在 [docs/development.md](docs/development.md)（英文）。歡迎開 issue 和 pull request，見 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。
 
 發現安全問題請看 [SECURITY.md](SECURITY.md)，不要公開貼出來。
 
@@ -205,4 +205,10 @@ TypeScript、Vue 3、Hono。怎麼在自己的電腦跑、程式怎麼分、每�
 
 ## 授權
 
-[AGPL-3.0](LICENSE)，Copyright © 2026 MaxLye。可以免費使用、修改和架設；改了程式再給別人用的話（包括開成網站），也要用同樣的授權公開改過的程式碼。
+[MPL-2.0](LICENSE)，Copyright © 2026 MaxLye 與貢獻者。可以免費使用、修改和架設；把改過的版本給別人時，要用同樣的授權公開你改過的原本檔案。你自己另外加的檔案可以用任何授權，也可以不公開。
+
+除非檔案裡另有說明，這裡的每個檔案都適用這段聲明（以英文為準）：
+
+> This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+`src/assets` 裡的 Google 地圖標誌屬於 Google。1.0.0 到 1.0.2 是用 AGPL-3.0 發布的。

@@ -2,7 +2,7 @@
   "name": "easy-travel",
   "version": "1.0.2",
   "description": "Bill splitting for people who travel together. Self-hosted, with chat, maps and offline support.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MPL-2.0",
   "homepage": "https://ahlye.com/travel/open-source/",
   "repository": {
     "type": "git",

@@ -193,7 +193,7 @@ The database, storage and push keys are created for you. Make a site admin with 
 
 ## Development
 
-Built with TypeScript, Vue 3 and Hono. [docs/development.md](docs/development.md) covers running it locally, how the code is laid out and the rules behind each feature. Issues and pull requests are welcome.
+Built with TypeScript, Vue 3 and Hono. [docs/development.md](docs/development.md) covers running it locally, how the code is laid out and the rules behind each feature. Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Found a security problem? Please read [SECURITY.md](SECURITY.md) instead of posting it publicly.
 
@@ -205,4 +205,10 @@ You can also try the hosted version at [travel.ahlye.com](https://travel.ahlye.c
 
 ## License
 
-[AGPL-3.0](LICENSE), Copyright © 2026 MaxLye. You can use, change and host it for free. If you change it and let others use it, including as a website, you must share your changed code under the same license.
+[MPL-2.0](LICENSE), Copyright © 2026 MaxLye and contributors. You can use, change and host it for free. If you give others a version in which you changed our files, you must share those files under the same license. Files you add yourself can have any license, and can stay private.
+
+This notice applies to every file here, unless the file says otherwise:
+
+> This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+The Google Maps logo in `src/assets` belongs to Google. Versions 1.0.0 to 1.0.2 were released under AGPL-3.0.
