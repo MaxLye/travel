@@ -6,7 +6,7 @@ import { access, changed, log, num } from '../common.ts';
 import { CHAT_PUSH, loadView } from '../view.ts';
 import { clearPlaces } from './places.ts';
 import type { Activity, ChatPush, Rates } from '../../shared/types.ts';
-import type { AppEnv, Body } from '../types.ts';
+import type { AppEnv, Body, Ctx } from '../types.ts';
 
 export const groups = new Hono<AppEnv>();
 function rates(v: unknown, base: string): Rates {
@@ -81,12 +81,12 @@ groups.put('/groups/:gid/notify', async c => {
   await db.run('UPDATE members SET notify_chat=?,notify_expense=? WHERE group_id=? AND user_id=?', chat, body.expense ? 1 : 0, gid, user.id);
   return c.json({ ok: true });
 });
-groups.get('/groups/:gid/activity', async c => {
-  const { db } = c.var, gid = num(c, 'gid');
-  await access(c, gid);
-  const before = Number(c.req.query('before')) || Number.MAX_SAFE_INTEGER, ex = Number(c.req.query('expense')) || 0;
+// The history of a trip, or of one expense
+export async function historyOf(c: Ctx, gid: number): Promise<{ more: boolean; items: Activity[] }> {
+  const { db } = c.var, before = Number(c.req.query('before')) || Number.MAX_SAFE_INTEGER, ex = Number(c.req.query('expense')) || 0;
   const rows = ex
     ? await db.all<Omit<Activity, 'data'> & { data: string }>("SELECT * FROM activity WHERE group_id=? AND entity_id=? AND action LIKE 'expense.%' AND id<? ORDER BY id DESC LIMIT 51", gid, ex, before)
     : await db.all<Omit<Activity, 'data'> & { data: string }>('SELECT * FROM activity WHERE group_id=? AND id<? ORDER BY id DESC LIMIT 51', gid, before);
-  return c.json({ more: rows.length > 50, items: rows.slice(0, 50).map(r => ({ ...r, data: JSON.parse(r.data) })) } satisfies { more: boolean; items: Activity[] });
-});
+  return { more: rows.length > 50, items: rows.slice(0, 50).map(r => ({ ...r, data: JSON.parse(r.data) })) };
+}
+groups.get('/groups/:gid/activity', async c => { const gid = num(c, 'gid'); await access(c, gid); return c.json(await historyOf(c, gid)); });

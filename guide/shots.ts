@@ -10,7 +10,7 @@ import { launch, watch, type User } from '../test/e2e/watch.ts';
 import { BOOKS } from './book.ts';
 export interface Shot { w: number; h: number; marks: [x: number, y: number][] }
 type Spot = Locator | [at: Locator, side: 'l' | 'r' | 't' | 'c', dx?: number, dy?: number]; // Put the number at the left, right, top left corner or centre of the element
-const W = 390, SITE = 'https://travel.example.com', LANGS: Lang[] = ['zh-cn', 'zh-tw', 'en'], PLACE: Record<Lang, [locale: string, chrome: string]> = { 'zh-cn': ['zh-CN', 'zh_CN'], 'zh-tw': ['zh-TW', 'zh_TW'], en: ['en-GB', 'en_GB'] }; // The region decides how date fields are written
+const W = 390, SITE = process.env.GUIDE_SITE || 'https://travel.example.com', LANGS: Lang[] = ['zh-cn', 'zh-tw', 'en'], PLACE: Record<Lang, [locale: string, chrome: string]> = { 'zh-cn': ['zh-CN', 'zh_CN'], 'zh-tw': ['zh-TW', 'zh_TW'], en: ['en-GB', 'en_GB'] }; // The region decides how date fields are written
 
 export async function shots(lang: Lang, dir: string) {
   const D0 = BOOKS[lang].data, I = D0.items, P = D0.place, $ = P.cost, [locale, chrome] = PLACE[lang], t = (k: string, a?: Record<string, string>) => translate(lang, k, a), T = (k: string) => `text="${t(k)}"`, L = (k: string) => `[aria-label="${t(k)}"]`; // T, L: find elements by their text or their accessible name

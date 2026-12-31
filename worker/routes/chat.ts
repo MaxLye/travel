@@ -108,24 +108,27 @@ for (const on of [true, false]) chat[on ? 'put' : 'delete']('/rooms/:room/pins/:
   return c.json({ pins: await pinsOf(db, room, a.since) });
 });
 
-chat.get('/rooms/:room/messages', async c => {
-  const { db, user } = c.var, room = c.req.param('room'), a = await roomAccess(c, room), since = a.since || 0, before = Number(c.req.query('before')) || Number.MAX_SAFE_INTEGER;
+// Reading a conversation, after the check of who may see it. Extensions can call these two after a check of their own
+export async function messagesOf(c: Ctx, room: string, a: RoomAccess): Promise<RoomData> {
+  const { db, user } = c.var, since = a.since || 0, before = Number(c.req.query('before')) || Number.MAX_SAFE_INTEGER;
   const rows = await db.all<Row>(`${SELECT} WHERE m.room=? AND m.id<? AND m.id>? ORDER BY m.id DESC LIMIT 51`, room, before, since);
-  return c.json({ more: rows.length > 50, items: await withPolls(db, rows.slice(0, 50).reverse().map(r => upTo(shape(r), since))), pins: c.req.query('before') ? undefined : await pinsOf(db, room, since),
-    peer: a.peer ? { id: a.peer, ...(await db.get<{ name: string; avatar: string | null; deleted: number }>('SELECT name,avatar,deleted_at IS NOT NULL deleted FROM users WHERE id=?', a.peer))!, can_send: await canWrite(db, user.id, a.peer, room), blocked: await blocked(db, user.id, room), photos_due: (await db.get<{ due: string }>('SELECT due FROM photo_expiry WHERE room=?', room))?.due ?? null } : null } satisfies RoomData);
-});
+  return { more: rows.length > 50, items: await withPolls(db, rows.slice(0, 50).reverse().map(r => upTo(shape(r), since))), pins: c.req.query('before') ? undefined : await pinsOf(db, room, since),
+    peer: a.peer ? { id: a.peer, ...(await db.get<{ name: string; avatar: string | null; deleted: number }>('SELECT name,avatar,deleted_at IS NOT NULL deleted FROM users WHERE id=?', a.peer))!, can_send: await canWrite(db, user.id, a.peer, room), blocked: await blocked(db, user.id, room), photos_due: (await db.get<{ due: string }>('SELECT due FROM photo_expiry WHERE room=?', room))?.due ?? null } : null };
+}
 interface End { end_date: string | null; at: number | null } // Trips only have end_date, the others only at
 // Album: the photos of this conversation, newest first. keep is the day they are deleted, soon means the notice period has started
-chat.get('/rooms/:room/photos', async c => {
-  const { db } = c.var, room = c.req.param('room'), a = await roomAccess(c, room), since = a.since || 0, before = Number(c.req.query('before')) || Number.MAX_SAFE_INTEGER;
+export async function photosOf(c: Ctx, room: string, a: RoomAccess): Promise<Photos> {
+  const { db } = c.var, since = a.since || 0, before = Number(c.req.query('before')) || Number.MAX_SAFE_INTEGER;
   const [rows, [due], [t]] = lists(await db.batch([
     db.q<Photo>(`SELECT m.id,m.sender_id,u.name sender_name,m.w,m.h,m.at,${flagged('m')} flagged FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.room=? AND m.kind='image' AND m.file IS NOT NULL AND m.deleted_at IS NULL AND m.id<? AND m.id>? ORDER BY m.id DESC LIMIT 201`, room, before, since),
     db.q<{ base: string; due: string }>('SELECT base,due FROM photo_expiry WHERE room=?', room),
     a.gid ? db.q<End>('SELECT end_date FROM trip_groups WHERE id=?', a.gid) : db.q<End>("SELECT min(at) at FROM messages WHERE room=? AND kind='image' AND file IS NOT NULL AND deleted_at IS NULL AND id>?", room, since)]));
   // Trips go by the end date; in direct messages and groups each photo counts on its own, and keep is the earliest
   const end = (a.gid ? t.end_date : t.at && dayOf(t.at)) as string | null, soon = !!due && (!a.gid || due.base === end);
-  return c.json({ more: rows.length > 200, items: rows.slice(0, 200), keep: soon ? due.due : end && photosEnd(end), soon } satisfies Photos);
-});
+  return { more: rows.length > 200, items: rows.slice(0, 200), keep: soon ? due.due : end && photosEnd(end), soon };
+}
+chat.get('/rooms/:room/messages', async c => { const room = c.req.param('room'); return c.json(await messagesOf(c, room, await roomAccess(c, room))); });
+chat.get('/rooms/:room/photos', async c => { const room = c.req.param('room'); return c.json(await photosOf(c, room, await roomAccess(c, room))); });
 chat.post('/rooms/:room/messages', async c => {
   const room = c.req.param('room');
   const a = await roomAccess(c, room, 'write'), key = keyOf(c.var.body.client_key), dup = await sent(c, key); if (dup) return dup;

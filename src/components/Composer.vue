@@ -31,7 +31,7 @@ async function add(files: File[]) {
   ta.value?.focus();
 }
 function remove(x: Pend) { URL.revokeObjectURL(x.url); pics.value = pics.value.filter(y => y !== x); }
-const view = useViewer(() => pics.value.map(x => ({ key: x.url, url: x.url, w: x.w, h: x.h, title: tr('Photo to send'), remove: sending.value ? undefined : { text: tr('Remove this photo'), run: () => remove(x) } })));
+const view = useViewer(() => pics.value.map(x => ({ key: x.url, url: x.url, w: x.w, h: x.h, title: tr('Photo to send'), remove: sending.value ? undefined : { text: tr('Remove this photo#chat'), run: () => remove(x) } })));
 let rec: Recorder | null = null, stream: MediaStream | null = null, tick: ReturnType<typeof setInterval> | undefined, asking = false, alive = true;
 function grow() { const t = ta.value; if (!t) return; t.style.height = ''; if (t.value) t.style.height = Math.min(t.scrollHeight + 2, 130) + 'px'; }
 // Mentions: typing @ opens the list. Managed members have no account and get no notifications, so they are not listed; direct messages have only two people and do not need it
@@ -98,7 +98,7 @@ onBeforeUnmount(() => { alive = false; stop(false); pics.value.forEach(x => URL.
 <template>
   <div v-if="reply" class="quote replying"><Quote :q="reply" replying /><button type="button" class="icon" :aria-label="tr('Cancel reply')" @click="reply = null"><Icon n="x" /></button></div>
   <div v-if="pics.length || busy" class="thumbs pend">
-    <div v-for="x in pics" :key="x.url" class="thumb"><button type="button" class="see" :aria-label="tr('View larger')" @click="view(x.url)"><img :src="x.url" :alt="tr('Photo to send')"></button><button type="button" class="del" :aria-label="tr('Remove this photo')" :disabled="sending" @click="remove(x)"><Icon n="x" /></button></div>
+    <div v-for="x in pics" :key="x.url" class="thumb"><button type="button" class="see" :aria-label="tr('View larger')" @click="view(x.url)"><img :src="x.url" :alt="tr('Photo to send')"></button><button type="button" class="del" :aria-label="tr('Remove this photo#chat')" :disabled="sending" @click="remove(x)"><Icon n="x" /></button></div>
     <div v-if="busy" class="thumb wait small mute">{{ tr('Working…') }}</div>
   </div>
   <div ref="bar" class="composer" :class="{ over }">

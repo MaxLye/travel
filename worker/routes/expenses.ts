@@ -135,9 +135,9 @@ expenses.delete(P + '/:mid', async c => {
   await changed(c, a.g.id);
   return c.json({ photos: await photoIds(db, e.id) });
 });
-expenses.get(P + '/:mid', async c => {
-  const { db } = c.var, a = await access(c, num(c, 'gid'));
-  const ph = await db.get<{ file: string }>('SELECT p.file FROM photos p JOIN expenses e ON e.id=p.expense_id WHERE p.id=? AND e.id=? AND e.group_id=? AND e.deleted_at IS NULL', num(c, 'mid'), num(c, 'eid'), a.g.id);
+export async function sendPhoto(c: Ctx, gid: number) {
+  const ph = await c.var.db.get<{ file: string }>('SELECT p.file FROM photos p JOIN expenses e ON e.id=p.expense_id WHERE p.id=? AND e.id=? AND e.group_id=? AND e.deleted_at IS NULL', num(c, 'mid'), num(c, 'eid'), gid);
   need(ph, 404, 'Photo not found.');
   return sendFile(c, 'photos/' + ph.file, photoType(ph.file));
-});
+}
+expenses.get(P + '/:mid', async c => sendPhoto(c, (await access(c, num(c, 'gid'))).g.id));

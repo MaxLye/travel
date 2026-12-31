@@ -22,7 +22,7 @@ async function save() {
     <ActForm :action="save" :submit="spot ? tr('Save') : tr('Add to map')">
       <label class="f">{{ tr('Place name') }}<input v-model="f.name" name="name" required maxlength="60" :placeholder="tr('e.g. hotel, station to meet at')"></label>
       <div class="f"><span id="spotkind">{{ tr('Type') }}</span><div class="kinds" role="radiogroup" aria-labelledby="spotkind"><button v-for="([t, i], k) in KINDS" :key="k" type="button" role="radio" :aria-checked="f.kind === k" :class="{ on: f.kind === k }" @click="f.kind = k"><Icon :n="i" />{{ tr(t) }}</button></div></div>
-      <label class="f">{{ tr('Note (optional)') }}<textarea v-model="f.note" name="note" rows="2" maxlength="300" :placeholder="tr('e.g. 8 am at the main entrance')"></textarea></label>
+      <label class="f">{{ tr('Note (optional)#plan') }}<textarea v-model="f.note" name="note" rows="2" maxlength="300" :placeholder="tr('e.g. 8 am at the main entrance')"></textarea></label>
       <p v-if="!spot" class="small mute">{{ tr('Everyone in the trip can see it, and the history keeps a record.') }}</p>
     </ActForm>
   </BaseModal>

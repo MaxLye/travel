@@ -25,7 +25,7 @@ async function save() {
       <label class="f">{{ tr('What’s happening') }}<input v-model="f.title" name="title" required :maxlength="MAX_TITLE" autocomplete="off" :placeholder="tr('e.g. Elephant camp, 10:00 flight')"></label>
       <div class="two"><label class="f">{{ tr('Day') }}<select v-if="days.length" v-model="f.day" name="day"><option value="">{{ tr('Not set yet') }}</option><option v-for="d in days" :key="d" :value="d">{{ [tripDay(g, d), dayText(d)].filter(Boolean).join(' · ') }}</option></select><input v-else v-model="f.day" name="day" type="date"></label><label class="f">{{ tr('Time (optional)') }}<input v-model="f.time" name="time" type="time"></label></div>
       <label v-if="g.spots?.length" class="f">{{ tr('Place on the map (optional)') }}<select v-model="f.spot_id" name="spot"><option value="">{{ tr('None#pick') }}</option><option v-for="s in g.spots" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
-      <label class="f">{{ tr('Note (optional)') }}<textarea v-model="f.note" name="note" rows="3" :maxlength="MAX_NOTE" :placeholder="tr('e.g. Bring swimwear and a towel. Lunch is there.')"></textarea></label>
+      <label class="f">{{ tr('Note (optional)#plan') }}<textarea v-model="f.note" name="note" rows="3" :maxlength="MAX_NOTE" :placeholder="tr('e.g. Bring swimwear and a towel. Lunch is there.')"></textarea></label>
     </ActForm>
   </BaseModal>
 </template>

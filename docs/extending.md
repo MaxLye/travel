@@ -58,7 +58,7 @@ Migrations for D1 have to be in one folder. Copy the ones in `core/migrations` i
 - `pages`: more pages. One with the `name` of a built-in page (see `src/router.ts`) replaces it.
 - `extras`: a component for each place where the core has an `<Extra>`. `Spot` in `src/extend.ts` lists the places and what each one passes on.
 - `story`: how the change log shows your entries.
-- `guide`: your own user guide instead of the built-in one, made with your own version of `guide/`.
+- `guide`: your own user guide instead of the built-in one. To make one from ours, write a `guide/build.ts` that changes `BOOKS` from `core/guide/book.ts` and then imports `core/guide/build.ts`. With `APP_ROOT` set, the pictures and PDFs go into your own `src/guide/`. `GUIDE_SITE` is the address shown in the pictures.
 
 ## Texts and types
 

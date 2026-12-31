@@ -82,15 +82,16 @@ people.put('/groups/:gid/report-ratio', async c => {
 
 // ---------- Anonymous reviews ----------
 // Shows the reviews this member got in every trip, without saying which one; dates only show the day, so nobody can work out who from the time
-people.get('/groups/:gid/members/:uid/reviews', async c => {
-  const { db, user } = c.var, { gid, uid, self, t, g } = await find(c);
+export async function reviewsOf(c: Ctx, gid: number, uid: number, can: boolean): Promise<Reviews> {
+  const { db, user } = c.var;
   const [rows, sums] = lists(await db.batch([
     db.q<{ stars: number; body: string; at: number; author_id: number; group_id: number }>('SELECT stars,body,at,author_id,group_id FROM reviews WHERE target_id=? AND ended_at IS NULL ORDER BY id DESC LIMIT 200', uid),
     db.q<{ stars: number; n: number }>('SELECT stars,count(*) n FROM reviews WHERE target_id=? AND ended_at IS NULL GROUP BY stars', uid)]));
   const by = [1, 2, 3, 4, 5].map(s => sums.find(r => r.stars === s)?.n || 0), count = by.reduce((s, n) => s + n, 0), own = rows.find(r => r.author_id === user.id && r.group_id === gid) || await db.get<{ stars: number; body: string }>('SELECT stars,body FROM reviews WHERE group_id=? AND target_id=? AND author_id=? AND ended_at IS NULL', gid, uid, user.id);
-  return c.json({ count, by, avg: count ? Math.round(by.reduce((s, n, i) => s + n * (i + 1), 0) / count * 10) / 10 : null, can: !self && t.status === 'active' && !g.locked_at, mine: own ? { stars: own.stars, body: own.body } : null,
-    items: rows.map(r => ({ stars: r.stars, body: r.body, day: dayOf(r.at), mine: r.author_id === user.id })) } satisfies Reviews);
-});
+  return { count, by, avg: count ? Math.round(by.reduce((s, n, i) => s + n * (i + 1), 0) / count * 10) / 10 : null, can, mine: own ? { stars: own.stars, body: own.body } : null,
+    items: rows.map(r => ({ stars: r.stars, body: r.body, day: dayOf(r.at), mine: r.author_id === user.id })) };
+}
+people.get('/groups/:gid/members/:uid/reviews', async c => { const { gid, uid, self, t, g } = await find(c); return c.json(await reviewsOf(c, gid, uid, !self && t.status === 'active' && !g.locked_at)); });
 for (const on of [true, false]) people[on ? 'put' : 'delete']('/groups/:gid/members/:uid/review', async c => {
   const { db, user, body } = c.var, { gid, uid, self, t } = await find(c), at = now(); need(!self, 403, 'You can’t rate yourself.'); await limit(c, 'review:' + user.id, 60, 36e5);
   const old = db.q('UPDATE reviews SET ended_at=? WHERE group_id=? AND target_id=? AND author_id=? AND ended_at IS NULL', at, gid, uid, user.id); if (!on) { await db.batch([old]); return c.json({ ok: true }); }

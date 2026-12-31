@@ -82,7 +82,7 @@ export default {
   'Paid by {name}': '{name}付款', 'Paid by {name}#line': '{name} 付款', 'split by {n}': '{n} 人分', 'Split by {n}': '{n} 人分帳', '{n} photo || {n} photos': '{n} 張照片', 'Mine {x}': '我的 {x}', 'Not included': '沒有我的份', 'Amount needed': '待補金額',
   'Add': '加一筆', 'Add an expense': '加一筆帳目', 'Edit expense': '修改帳目',
   'No expenses yet. Add the first one you paid for.': '還沒有帳目。把你付過的第一筆加進來吧。',
-  'Item': '項目', 'e.g. dinner, train tickets': '例如：晚餐、火車票', 'Amount': '金額', 'Can be added later': '可以之後再補', 'Date': '日期', 'Paid by': '付款人', 'Place': '地點', 'Note': '備註', 'Place (optional)': '地點（可不填）', 'Note (optional)': '備註（可不填）',
+  'Item': '項目', 'e.g. dinner, train tickets': '例如：晚餐、火車票', 'Amount': '金額', 'Can be added later': '可以之後再補', 'Date': '日期', 'Paid by': '付款人', 'Place': '地點', 'Note': '備註', 'Place (optional)': '地點（可不填）', 'Note (optional)': '備註（可不填）', 'Note (optional)#plan': '備註（選填）',
   'Split between': '誰一起分', 'Who shares this expense': '誰一起分帳', 'Split between#field': '分帳', 'Split method': '分帳方式', 'Equally': '平均分', 'By ratio': '按比例', 'By amount': '按金額', 'Same as last': '跟上一筆一樣', 'Search members': '搜尋團員',
   '{n} selected': '已選 {n} 人', '{n} selected, about {x} each': '已選 {n} 人，每人約 {x}', 'Total {x}': '合計 {x}', 'Adds up exactly': '金額剛好分完', '{x} left to assign': '還差 {x}', '{x} too much': '超出 {x}',
   'Enter the total amount first.': '請先填總金額', 'Everyone already has an amount.': '每個人都已經填了', 'There’s nothing left to split.': '沒有剩下的金額可以分', 'Split the rest between the others': '剩下的平分給沒填的人',
@@ -95,7 +95,7 @@ export default {
   // Photos
   'receipt': '收據', 'Receipt photos': '收據照片', 'Receipt photos (optional)': '收據照片（可不加）', 'Add more receipt photos ({n} already)': '再加收據照片（已有 {n} 張）', 'Add photo': '加照片', 'Take or choose a photo': '拍照或選擇照片', 'Photo to upload': '待上傳的照片', 'Photos': '照片', 'Transfer screenshot or photo (optional)': '轉帳截圖或照片（可不加）', 'Add more photos ({n} already)': '再加照片（已有 {n} 張）', 'No photos': '沒有照片', 'Photo added': '照片已加入',
   'Drop to add': '放開加入', 'You can also drag photos in, or press {key} to paste.': '也可以把照片拖進來，或按 {key} 貼上。', 'Only photos can be added here.': '這裡只能加照片',
-  'View photo {n}': '查看第 {n} 張照片', 'Photo for {title}': '{title} 的照片', 'Remove this photo': '移除這張照片', 'Remove this photo?': '移除這張照片？',
+  'View photo {n}': '查看第 {n} 張照片', 'Photo for {title}': '{title} 的照片', 'Remove this photo': '移除這張照片', 'Remove this photo#chat': '移除這張圖片', 'Remove this photo?': '移除這張照片？',
   'The photo will be removed from the expense. The history will show that it was removed.': '照片會從帳目移除，時間線會留下移除記錄。',
   'Can’t read “{name}”. Please use JPG or PNG.': '「{name}」無法讀取，請改用 JPG 或 PNG', 'Couldn’t process the photo. Please try again.': '照片處理失敗，請再試一次',
   // Settling up
