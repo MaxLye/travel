@@ -47,7 +47,7 @@ class Hub implements LocalHub {
     const mine = this.socks.get(uid); if (mine?.size! >= 20) [...mine!][0].close(4001);
     if (!this.socks.has(uid)) this.socks.set(uid, new Set());
     this.socks.get(uid)!.add(ws);
-    ws.on('message', d => { const s = String(d); if (s === 'ping') return ws.send('pong'); try { const v = JSON.parse(s); if (v.t === 'view') ws.view = typeof v.room === 'string' ? v.room : null; } catch { /* ignore */ } });
+    ws.on('message', d => { if (!this.burst('ws:' + uid, 300, 6e4)) return ws.close(1008); const s = String(d); if (s === 'ping') return ws.send('pong'); try { const v = JSON.parse(s); if (v.t === 'view') ws.view = typeof v.room === 'string' ? v.room : null; } catch { /* ignore */ } });
     ws.on('error', () => {});
     ws.on('close', () => { const s = this.socks.get(uid); s?.delete(ws); if (!s?.size) this.socks.delete(uid); });
   }
@@ -78,7 +78,7 @@ function ipFrom(h: Head, peer = '') {
 
 // Page files: the Cloudflare edition serves them itself. Here we send the same headers from public/_headers (the Docker image only has the built dist, with the same content)
 const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
-const rules: [string, Record<string, string>][] = []; for (const l of fs.readFileSync([path.join(ROOT, 'public/_headers'), path.join(DIST, '_headers')].find(fs.existsSync)!, 'utf8').split('\n')) { if (/^\//.test(l)) rules.push([l.trim(), {}]); else if (/^\s+\S/.test(l)) { const i = l.indexOf(':'); rules.at(-1)![1][l.slice(0, i).trim()] = l.slice(i + 1).trim(); } }
+const rules: [string, Record<string, string>][] = []; for (const l of fs.readFileSync([path.join(ROOT, 'public/_headers'), path.join(DIST, '_headers'), path.join(import.meta.dirname, '../public/_headers')].find(fs.existsSync)!, 'utf8').split('\n')) { if (/^\//.test(l)) rules.push([l.trim(), {}]); else if (/^\s+\S/.test(l)) { const i = l.indexOf(':'); rules.at(-1)![1][l.slice(0, i).trim()] = l.slice(i + 1).trim(); } }
 if (PUBLIC_URL) for (const [, v] of rules) for (const k in v) v[k] = v[k]!.replace("connect-src 'self'", `connect-src 'self' ${PUBLIC_URL.replace(/^http/, 'ws')}`); // Older browsers do not count live connections as 'self'
 function asset(p: string) {
   let f = path.join(DIST, path.normalize(p));

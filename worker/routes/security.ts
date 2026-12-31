@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { Hono } from 'hono';
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server';
-import { Err, checkPass, hashPass, ipOf, limit, need, now, password, rows, sha, str, token } from '../util.ts';
+import { Err, ascii, checkPass, hashPass, ipOf, limit, need, now, password, rows, sha, str, token } from '../util.ts';
 import { base32, matchStep, newSecret, otpauth } from '../totp.ts';
 import { startSession } from '../session.ts';
 import { langOf } from '../common.ts';
@@ -56,11 +56,11 @@ export async function confirmPassword(c: Ctx) {
 
 // With two-step verification on, confirm a code (or a backup code) as well
 async function checkCode(c: AnyCtx, uid: number) {
-  const { db, hub, body } = c.var, key = 'mfa:' + uid, code = str(body.code, 40, 'Code').replace(/\s/g, '');
-  await limit(c, key, 10, 9e5);
+  const { db, hub, body } = c.var, keys = ['mfa:' + uid, 'mfa-day:' + uid], code = str(body.code, 40, 'Code').replace(/\s/g, '');
+  await limit(c, keys[0]!, 10, 9e5); await limit(c, keys[1]!, 60, 864e5); // The second one is for someone who knows the password and guesses patiently
   const row = await db.get<Twofa>('SELECT * FROM twofa WHERE user_id=? AND confirmed=1', uid); need(row, 400, EXPIRED);
   need(await useTotp(db, row, code) || (code.length >= 10 && await useRecovery(db, uid, code)), 403, 'That code is wrong or has already been used.');
-  return () => hub.clearLimit(key);
+  return async () => { for (const k of keys) await hub.clearLimit(k); };
 }
 export async function confirmCode(c: Ctx) { if (await twofaOn(c.var.db, c.var.user.id)) await (await checkCode(c, c.var.user.id))(); }
 
@@ -95,7 +95,7 @@ openSecurity.post('/login/passkey/options', async c => {
 openSecurity.post('/login/passkey', async c => {
   const { db, body } = c.var, s = await readStep(db, 'pk-login', body.step);
   await useStep(db, s); // Each challenge can only be tried once
-  const k = await db.get<{ id: string; user_id: number; public_key: string; counter: number }>('SELECT * FROM passkeys WHERE id=?', String((body.response as AuthenticationResponseJSON | undefined)?.id || '')), { rpID, origin } = keySite(c);
+  const k = await db.get<{ id: string; user_id: number; public_key: string; counter: number }>('SELECT * FROM passkeys WHERE id=?', ascii((body.response as AuthenticationResponseJSON | undefined)?.id)), { rpID, origin } = keySite(c);
   need(k, 401, 'Passkey not found. It may have been removed.');
   const r = await verifyAuthenticationResponse({ response: body.response as AuthenticationResponseJSON, expectedChallenge: s.data, expectedOrigin: origin, expectedRPID: rpID, requireUserVerification: true,
     credential: { id: k.id, publicKey: new Uint8Array(Buffer.from(k.public_key, 'base64url')), counter: k.counter } }).catch(() => null);
@@ -170,6 +170,6 @@ security.post('/me/passkeys', async c => {
 security.post('/me/passkeys/remove', async c => {
   const { db, user, body } = c.var;
   await confirmPassword(c);
-  need((await db.run('DELETE FROM passkeys WHERE id=? AND user_id=?', String(body.id || ''), user.id)).meta.changes === 1, 404, 'Passkey not found.');
+  need((await db.run('DELETE FROM passkeys WHERE id=? AND user_id=?', ascii(body.id), user.id)).meta.changes === 1, 404, 'Passkey not found.');
   return c.json({ ok: true });
 });

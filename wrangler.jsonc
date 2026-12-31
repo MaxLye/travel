@@ -10,6 +10,8 @@
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "easy-travel" }],
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+  // One address can make this many requests a minute; the rest is turned away before it reaches the database (worker/app.ts). For real protection against floods also add a rate limiting rule to your domain, see docs/development.md
+  "ratelimits": [{ "name": "FLOOD", "namespace_id": "3108", "simple": { "limit": 1500, "period": 60 } }],
   "triggers": { "crons": ["0 20 * * *"] }, // Daily backup and removal of expired images: 20:00 UTC is 4 am in Malaysia; change it to the middle of the night where you are
   "observability": { "enabled": true }
 }

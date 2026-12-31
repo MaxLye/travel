@@ -47,7 +47,7 @@ export interface LocalHub extends HubApi { burst(key: string, max: number, ms: n
 export interface Env extends ConfigEnv {
   DB: D1Database | MysqlDb; FILES: Files; HUB: DurableObjectNamespace; ASSETS: Fetcher;
   VAPID_PUBLIC_KEY?: string; VAPID_PRIVATE_KEY?: string; VAPID_SUBJECT?: string; GOOGLE_MAPS_KEY?: string; PUBLIC_URL?: string;
-  LOCAL_HUB?: LocalHub; CLIENT_IP?: string;
+  LOCAL_HUB?: LocalHub; CLIENT_IP?: string; FLOOD?: RateLimit;
 }
 export interface User { id: number; login: string; name: string; theme: string | null; lang: Lang | null; clock: number | null; map: MapId | null; map_look: Look | null; avatar: string | null; admin: number; sid: string; exp: number }
 export type Body = Record<string, unknown>; // Sent by the user, not checked yet

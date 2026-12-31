@@ -38,7 +38,7 @@ export const markRead = (db: Db, room: string, uid: number, id: Arg) => [
   db.q('UPDATE room_reads SET last_id=? WHERE room=? AND user_id=? AND last_id<?', id, room, uid, id),
   db.q('INSERT INTO room_reads(room,user_id,last_id) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM room_reads WHERE room=? AND user_id=?)', room, uid, id, room, uid)];
 export const bytes = (c: Ctx) => c.var.body as unknown as Buffer; // For routes that take raw files (see RAW in app.ts), body is the whole file
-export const num = (c: AnyCtx, k: string) => { const n = Number(c.req.param(k)); need(Number.isSafeInteger(n), 404, 'Not found.'); return n; };
+export const num = (c: AnyCtx, k: string) => { const v = c.req.param(k) || ''; need(/^[1-9]\d{0,14}$/.test(v), 404, 'Not found.'); return Number(v); }; // Only as we write them ourselves: 1e0 or 0x1 would not match the paths in app.ts
 export async function sendFile(c: Ctx, key: string, type: string) {
   const f = await c.env.FILES.get(key);
   need(f, 404, 'File not found.');

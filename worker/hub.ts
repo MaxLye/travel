@@ -43,6 +43,7 @@ export class Hub extends DurableObject<Env> implements LocalHub {
     for (const [w, a] of all) if (!live.has(a.sid)) w.close(4001);
   }
   webSocketMessage(ws: WebSocket, d: string | ArrayBuffer) {
+    if (!this.burst('ws:' + seat(ws).uid, 300, 6e4)) return ws.close(1008); // The page only says which chat is open; everyone's writes go through here, so nobody may keep it busy
     if (typeof d !== 'string' || d.length > 1024) return;
     try { const v = JSON.parse(d); if (v.t === 'view') ws.serializeAttachment({ ...seat(ws), view: typeof v.room === 'string' ? v.room.slice(0, 60) : null }); } catch { /* ignore */ }
   }

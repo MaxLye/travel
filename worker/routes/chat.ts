@@ -137,7 +137,7 @@ chat.post('/rooms/:room/messages', async c => {
 });
 chat.post('/rooms/:room/read', async c => {
   const { db, user, body } = c.var, room = c.req.param('room');
-  await roomAccess(c, room); need(Number.isInteger(body.id), 400, 'id');
+  await roomAccess(c, room); need(Number.isSafeInteger(body.id), 400, 'id');
   await db.batch(markRead(db, room, user.id, body.id as number));
   return c.json({ ok: true });
 });

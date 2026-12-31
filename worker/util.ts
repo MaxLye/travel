@@ -56,8 +56,8 @@ export async function readBody(req: Request, max: number): Promise<Buffer> {
   return Buffer.concat(parts);
 }
 export async function limit(c: AnyCtx, key: string, max: number, ms: number) { need(await c.var.hub.limit(key, max, ms), 429, 'Too many attempts. Please try again later.'); }
-// How much one person can upload per day, so storage cannot be filled up
-export async function quota(c: Ctx, size: number) { need(await c.var.hub.limit('bytes:' + c.var.user.id, 2e8, 864e5, size), 429, 'You’ve uploaded too much today. Please try again tomorrow.'); }
+// How much one person can upload per day, so storage cannot be filled up; and one address, so signing up again and again does not get around it
+export async function quota(c: Ctx, size: number) { const ip = ipOf(c), ok = await c.var.hub.limit('bytes:' + c.var.user.id, 2e8, 864e5, size) && (!ip || await c.var.hub.limit('bytes-ip:' + ip, 2e9, 864e5, size)); need(ok, 429, 'You’ve uploaded too much today. Please try again tomorrow.'); }
 // The visitor's network address: set by Cloudflare in the Cloudflare edition, see server/main.ts for Node; what the visitor writes does not count. A home gets a whole IPv6 range, so only look at the first half
 export function ipOf(c: AnyCtx): string {
   const ip = ('CLIENT_IP' in c.env ? c.env.CLIENT_IP : c.req.header('cf-connecting-ip')) || ''; if (!ip.includes(':') || ip.includes('.')) return ip.split(':').at(-1)!;
@@ -76,3 +76,7 @@ export function makeBurst() {
 export async function liveSids(db: Pick<Db, 'all'>, sids: string[]) { const l = [...new Set(sids)].filter(s => /^[0-9a-f]{64}$/.test(s)); return new Set(l.length ? (await db.all<{ token_hash: string }>(`SELECT token_hash FROM sessions WHERE expires_at>? AND token_hash IN (${l.map(s => `'${s}'`).join(',')})`, now())).map(r => r.token_hash) : []); }
 // The unique key for things sent after being offline, made by the page. ASCII only: the MySQL column cannot store anything else and it would become a server error
 export function keyOf(v: unknown) { const k = str(v, 64, 'key', false); need(/^[\x21-\x7e]*$/.test(k), 400, '“{@name}” isn’t in the right format.', { name: 'key' }); return k || null; }
+// Values the browser made (a notification address, a passkey id) that we only look up: anything else cannot be in the database, and MySQL refuses to compare it
+export const ascii = (v: unknown) => typeof v === 'string' && /^[\x21-\x7e]*$/.test(v) ? v : '';
+// Part of a name, upper and lower case the same. Not LIKE: D1 only takes short patterns, and nothing in q needs escaping this way
+export const has = (col: string) => `instr(lower(${col}),?)>0`;

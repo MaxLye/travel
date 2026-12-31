@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { num } from '../common.ts';
-import { hashPass, ints, limit, need, now, rows, tempEnd, tempPass } from '../util.ts';
+import { has, hashPass, ints, limit, need, now, rows, tempEnd, tempPass } from '../util.ts';
 import { clean, readSettings } from '../site.ts';
 import { confirmPassword, twofaOn } from './security.ts';
 import type { AdminLog, AdminNote, AdminPeople, AdminPerson, Change, TempPass } from '../../shared/types.ts';
@@ -9,18 +9,18 @@ import type { AppEnv, Ctx, Db } from '../types.ts';
 // What a site admin can do: reset forgotten passwords, change the contact details, read the admin history. They cannot see trips they are not in, or other people's expenses and chats
 // Who is a site admin can only be changed on the server with scripts/admin.ts; nothing on the website can do it
 export const admin = new Hono<AppEnv>();
-const PEOPLE = 'FROM users WHERE is_ward=0 AND deleted_at IS NULL', SIZE = 50, like = (q: string) => '%' + q.toLowerCase().replace(/[!%_]/g, '!$&') + '%';
+const PEOPLE = 'FROM users WHERE is_ward=0 AND deleted_at IS NULL', SIZE = 50;
 const allow = (c: Ctx) => need(c.var.user.admin, 404, 'Not found.'); // For anyone else this address does not exist
 const slow = (c: Ctx) => limit(c, 'admin:' + c.var.user.id, 300, 6e5);
 // The history entry goes into the same batch as the change, so nothing can change without a record
 export const note = (db: Db, uid: number, data: Change) => db.q('INSERT INTO admin_log(user_id,data,at) VALUES(?,?,?)', uid, JSON.stringify(data), now());
 
 admin.get('/admin/people', async c => {
-  allow(c); const { db } = c.var, q = (c.req.query('q') || '').trim().slice(0, 100), before = Number(c.req.query('before')) || 0;
+  allow(c); const { db } = c.var, q = (c.req.query('q') || '').trim().slice(0, 100).toLowerCase(), before = Number(c.req.query('before')) || 0;
   // The login of a managed member is random text from the system and must not be searchable
-  const cond = [q && "(lower(name) LIKE ? ESCAPE '!' OR lower(login) LIKE ? ESCAPE '!')", before && 'id<?'].filter(Boolean).map(x => ' AND ' + x).join('');
+  const cond = [q && `(${has('name')} OR ${has('login')})`, before && 'id<?'].filter(Boolean).map(x => ' AND ' + x).join('');
   const [list, [n]] = rows(await db.batch([
-    db.q<Omit<AdminPerson, 'admin'> & { admin: number }>(`SELECT id,name,login,admin ${PEOPLE}${cond} ORDER BY id DESC LIMIT ${SIZE + 1}`, ...(q ? [like(q), like(q)] : []), ...(before ? [before] : [])),
+    db.q<Omit<AdminPerson, 'admin'> & { admin: number }>(`SELECT id,name,login,admin ${PEOPLE}${cond} ORDER BY id DESC LIMIT ${SIZE + 1}`, ...(q ? [q, q] : []), ...(before ? [before] : [])),
     db.q<{ total: number }>(`SELECT count(*) total ${PEOPLE}`)]));
   return c.json({ people: list.slice(0, SIZE).map(p => ({ ...p, admin: !!p.admin })), more: list.length > SIZE, total: Number(n!.total) } satisfies AdminPeople);
 });

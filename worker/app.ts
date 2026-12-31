@@ -31,6 +31,11 @@ const USER = `SELECT u.id,u.login,u.name,u.theme,u.lang,u.clock,u.map,u.map_look
 // Only accept writes and live connections coming from our own website (protocol, domain and port must all match)
 const sameOrigin = (c: OpenCtx) => { const o = c.req.header('origin'); return !o || o === new URL(c.req.url).origin || (!!c.env.PUBLIC_URL && o === new URL(c.env.PUBLIC_URL).origin); };
 
+// One address hammering us is turned away before anything else is looked at. Cloudflare counts close to the visitor (FLOOD in wrangler.jsonc), so a flood never reaches the database or the Hub; writes come past here a second time inside the Hub and are not counted again
+const FLOOD = 1500, calm = async (c: OpenCtx, ip: string) => { const { FLOOD: near, LOCAL_HUB: hub } = c.env; return near ? !!hub || (await near.limit({ key: ip })).success : !hub || hub.burst('all:' + ip, FLOOD, 6e4); };
+// Names every object already has. Nobody needs to send them, and they would change how the data behaves, so refuse the whole request
+const ODD = new Set(['__proto__', 'constructor', 'toString', 'valueOf', 'toJSON']), plain = (k: string, v: unknown) => { if (ODD.has(k)) throw new SyntaxError(k); return v; }, BUSY = 'Too many attempts. Please try again later.';
+
 const fail = (c: OpenCtx, code: ErrCode, msg: string, args?: Args) => c.json({ error: translate(langOf(c), msg, args) }, code);
 app.onError((e, c) => {
   if (e instanceof Err) return fail(c, e.code, e.message, e.args);
@@ -50,19 +55,21 @@ app.use('*', async (c, next) => {
   need(get || path !== '/api/ws', 405, 'Not found.');
   need(get && path !== '/api/ws' || sameOrigin(c), 403, 'This request came from the wrong place.');
   const hub: HubApi = local || c.env.HUB.get(c.env.HUB.idFromName('main'), { locationHint: 'apac' }) as unknown as HubApi, db = makeDb(c.env.DB), ip = ipOf(c);
-  if (isOpen && ip && path !== '/api/logout') need(await hub.burst('ip:' + ip, 200, 9e5), 429, 'Too many attempts. Please try again later.');
+  need(!ip || await calm(c, ip), 429, BUSY);
+  if (isOpen && ip && path !== '/api/logout') need(await hub.burst('ip:' + ip, 200, 9e5), 429, BUSY);
   const sid = readSid(c), user = sid ? await db.get<User>(USER, sha(sid), now()) : null;
   c.set('db', db); c.set('hub', hub); c.set('user', user);
+  if (!user && !isOpen && ip) need(await hub.burst('out:' + ip, 300, 9e5), 429, BUSY); // Invitations, and trying made-up sign-ins
   need(user || isOpen || (get && /^\/api\/join\/[^/]+$/.test(path)), 401, 'Please sign in first.');
   if (!get && !direct && !local) return hub.fetch(c.req.raw); // Check that they are signed in before the Hub queues the write
   if (user && path === '/api/me') renameSid(c, user.exp);
   const who = c.req.header('x-user'); need(!who || !user || who === String(user.id), 412, 'This browser is now signed in to another account. Please reload.'); // When another tab switched accounts, changes from this page must not be recorded under the other person
-  if (!get && !isOpen) need(await hub.burst('w:' + user!.id, 1000, 6e5), 429, 'Too many attempts. Please try again later.');
+  if (!get && !isOpen) need(await hub.burst('w:' + user!.id, 1000, 6e5), 429, BUSY);
   if (!get) {
     const raw = RAW.test(path) || extRaw.has(path);
     const data = await readBody(c.req.raw, raw ? 6e6 : 2e5); let body: unknown = data;
     if (!raw) {
-      try { body = data.length ? JSON.parse(data.toString()) : {}; } catch { throw new Err(400, 'The data isn’t in the right format.'); }
+      try { body = data.length ? JSON.parse(data.toString(), plain) : {}; } catch { throw new Err(400, 'The data isn’t in the right format.'); }
       need(body && typeof body === 'object', 400, 'The data isn’t in the right format.');
     }
     c.set('body', body as Body);

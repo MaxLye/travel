@@ -5,8 +5,8 @@ import http from 'node:http';
 import { Hono } from 'hono';
 import { app } from '../worker/app.ts';
 import { clearSid, readSid, renameSid, startSession } from '../worker/session.ts';
-import type { AnyCtx, AppEnv, Db } from '../worker/types.ts';
-import { ipOf, makeBurst } from '../worker/util.ts';
+import type { AnyCtx, AppEnv, Ctx, Db } from '../worker/types.ts';
+import { ipOf, makeBurst, quota } from '../worker/util.ts';
 import { start, type Call, type Res } from './backend.ts';
 
 const kind = process.env.BACKEND || 'd1'; if (process.env.DB_CONFIG_ACCESS) process.env.DB_CONFIG = process.env.DB_CONFIG_ACCESS;
@@ -97,6 +97,34 @@ test('removing members, odd room names, rates and files', async () => {
   await o.ok('PUT', '/me', { name: 'A\u202eB\rBEGIN:VCARD\u0000\u001b[31m', contacts: [] }); assert.equal((await o.ok('GET', '/me')).user.name, 'AB\nBEGIN:VCARD[31m');
   const img = (await o.ok('POST', room + '/image', WEBP, { 'content-type': 'image/webp' })).id, h = (await fetch(`${B}/api/image/${img}`, { headers: { cookie: o.c! } })).headers; assert.deepEqual(['content-type', 'cache-control', 'x-content-type-options', 'cross-origin-resource-policy'].map(k => h.get(k)), ['image/webp', 'no-store', 'nosniff', 'same-origin']); assert.match(h.get('content-security-policy')!, /default-src 'none'/);
   for (const [u, s] of [['/api/me', 401], ['/api/none', 401], ['/api/login', 404]]) { const r = await fetch(B + u); assert.equal(r.status, s); assert.equal(r.headers.get('x-content-type-options'), 'nosniff'); }
+});
+test('data nobody’s browser would send: refused properly, never a server error', async () => {
+  const u = await mk('odd'), other = await mk('odd2'), G = (await u.ok('POST', '/groups', { name: 'G', base: 'MYR', end_date: '2026-12-31', rates: {} })).id, room = encodeURIComponent('g:' + G), E = (await u.ok('POST', `/groups/${G}/expenses`, { title: 'Tea', amount: '3', currency: 'MYR', date: '2026-12-24', payer_id: u.id, users: [u.id], client_key: 'o1' })).id;
+  const raw = async (m: string, p: string, body: string) => { const r = await fetch(B + '/api' + p, { method: m, headers: { cookie: u.c! }, body }); assert.ok(r.status < 500, `${m} ${p} ${body} → ${r.status}`); return r.status; };
+  // Names every object has: they must not replace what the object does by itself
+  for (const v of ['{"toString":1}', '{"valueOf":1,"toString":1}', '{"__proto__":{"admin":1}}', '{"constructor":1}', '[[[]]]', '1e999', '"\\ud800"', '"一"', 'null']) for (const [m, p, k] of [['POST', '/push/remove', 'endpoint'], ['PUT', '/me/password', 'old'], ['PUT', '/me/password', 'endpoint'], ['POST', '/me/passkeys/remove', 'id'], ['POST', '/me/delete', 'step'], ['POST', '/login/2fa', 'step'], ['POST', '/login/passkey', 'response'], ['POST', '/groups', 'rates'], ['PUT', '/groups/' + G, 'rates'], ['POST', `/groups/${G}/wards`, 'guardian_id'], ['POST', `/rooms/${room}/read`, 'id']] as const) await raw(m, p, `{"${k}":${v}}`);
+  for (const k of ['toString', 'valueOf', '__proto__', 'constructor']) assert.equal(await raw('POST', '/groups', `{"name":"x","base":"MYR","end_date":"2026-12-31","rates":{"THB":{"${k}":1}}}`), 400); assert.equal(await raw('POST', `/rooms/${room}/read`, '{"id":1e308}'), 400);
+  assert.equal((await u.ok('GET', '/me')).user.admin, false); const g = new U(); g.c = other.c; assert.equal(await raw('POST', '/logout', '{"endpoint":"一"}'), 200); assert.equal((await g.call('GET', '/me')).s, 200);
+  // Numbers in an address only count the way we write them
+  const w = new U(); await w.ok('POST', '/login', { login: 'acc-odd', password: 'tabi-kaki-1' }); await w.ok('GET', '/groups/' + G);
+  for (const n of [G + 'e0', '0x' + G.toString(16), '%20' + G, '+' + G, '0' + G, G + '.0', '-1', '0', '9'.repeat(16), 'NaN']) for (const p of ['/groups/' + n, `/groups/${n}/expenses`]) assert.equal((await w.call('GET', p)).s, 404, p);
+  assert.equal((await w.call('POST', `/groups/${G}e0/expenses/${E}/photos`, { length: 200 })).s, 404);
+});
+test('flooding: one address is stopped, everyone else goes on', async () => {
+  const u = await mk('busy'), from = (ip: string) => ({ 'x-real-ip': ip, 'cf-connecting-ip': ip });
+  // Counted per minute, and a new minute may start in the middle
+  let n = 0, stopped = false; while (!stopped && n < 3200) { const r = await Promise.all(Array.from({ length: 50 }, () => u.call('GET', '/site', null, from('198.51.100.1')).then(x => x.s))); n += 50; assert.ok(r.every(s => s === 200 || s === 429)); stopped = r.includes(429); }
+  assert.ok(stopped && n > 200, 'stopped after ' + n); assert.equal((await u.call('GET', '/me', null, from('198.51.100.2'))).s, 200);
+  // Trying invitation links and made-up sign-ins
+  for (const [ip, p, c] of [['198.51.100.3', '/join/abcdefghijklmnopqrstuv', ''], ['198.51.100.4', '/me', 'sid=' + 'x'.repeat(43)]] as const) { const g = new U(); g.c = c; let through = 0; for (let i = 0; i < 7; i++) through += (await Promise.all(Array.from({ length: 50 }, () => g.call('GET', p, null, from(ip))))).filter(r => r.s !== 429).length; assert.equal(through, 300, p); assert.equal((await g.call('GET', p, null, from('198.51.100.5'))).s, c ? 401 : 404); }
+  assert.equal((await u.call('GET', '/me', null, from('198.51.100.3'))).s, 200); // Someone signed in on the same network is not affected
+  // One live connection must not keep the server busy
+  const ws = new WebSocket(B.replace('http', 'ws') + '/api/ws', { headers: { cookie: u.c! } } as unknown as string[]); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+  const closed = new Promise<number>(ok => { ws.onclose = e => ok(e.code); }); for (let i = 0; i < 301; i++) ws.send('{"t":"view","room":null}'); assert.equal(await closed, 1008);
+});
+test('uploads: a limit per person and per address', async () => {
+  const used = new Map<string, number>(), c = (id: number, ip: string) => ({ env: { CLIENT_IP: ip }, req: {}, var: { user: { id }, hub: { limit: (k: string, max: number, _: number, n: number) => { const t = (used.get(k) || 0) + n; if (t > max) return false; used.set(k, t); return true; } } } }) as unknown as Ctx, stop = { code: 429 };
+  for (let id = 1; id <= 10; id++) await quota(c(id, '203.0.113.1'), 2e8); await assert.rejects(quota(c(1, '203.0.113.2'), 1), stop); await assert.rejects(quota(c(11, '203.0.113.1'), 1), stop); await quota(c(11, '203.0.113.2'), 1);
 });
 test('source address, counting and the sign-in cookie', async () => {
   const ip = (v: string) => ipOf({ env: { CLIENT_IP: v }, req: {} } as unknown as AnyCtx); assert.equal(ip('203.0.113.7'), '203.0.113.7'); assert.equal(ip('::ffff:203.0.113.7'), '203.0.113.7'); assert.equal(ip('2001:db8:1:2:aaaa::1'), ip('2001:0DB8:1:2:bbbb:1:2:3')); assert.notEqual(ip('2001:db8:1:2::1'), ip('2001:db8:1:3::1')); assert.equal(ip('2001:db8::1'), '2001:db8:0:0'); assert.equal(ip(''), '');

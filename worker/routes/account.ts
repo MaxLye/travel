@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { DUMMY, Err, checkPass, hashPass, ints, ipOf, limit, loginKey, need, now, password, rows, str } from '../util.ts';
+import { DUMMY, Err, ascii, checkPass, hashPass, ints, ipOf, limit, loginKey, need, now, password, rows, str } from '../util.ts';
 import { PUSH_HOST, push } from '../push.ts';
 import { langFor, toLang, translate } from '../../shared/i18n/index.ts';
 import { isMap } from '../../shared/maps.ts';
@@ -47,7 +47,7 @@ open.post('/login', async c => {
   need(typeof body.password === 'string' && body.password.length <= 200, 400, 'Please enter your password.');
   // 10 tries per account and 60 for all accounts from one source; 100 per account from anywhere. Guessing passwords does not work, and it is hard to lock someone out on purpose
   const ip = ipOf(c), key = `login:${login}|${ip}`, all = 'login:' + login;
-  if (ip) need(await hub.burst('login-ip:' + ip, 60, 9e5), 429, 'Too many attempts. Please try again later.');
+  if (ip) await limit(c, 'login-ip:' + ip, 60, 9e5); // Not burst: that one forgets everything when the Hub goes to sleep, after a few quiet seconds
   await limit(c, key, 10, 9e5); await limit(c, all, 100, 9e5);
   const u = await db.get<UserRow>('SELECT * FROM users WHERE login_key=? AND is_ward=0 AND deleted_at IS NULL', login), ok = await checkPass(body.password, u ? u.pass : DUMMY);
   need(u && ok, 401, 'Wrong username or password.');
@@ -61,7 +61,7 @@ open.post('/logout', async c => {
   if (user) {
     await stopPlaces(c, user.id, ' AND sid=?', user.sid);
     await db.run('DELETE FROM sessions WHERE token_hash=?', user.sid);
-    if (body.endpoint) await db.run('DELETE FROM push_subs WHERE endpoint=? AND user_id=?', String(body.endpoint), user.id);
+    if (body.endpoint) await db.run('DELETE FROM push_subs WHERE endpoint=? AND user_id=?', ascii(body.endpoint), user.id);
     await hub.dropSession(user.id, user.sid);
   }
   clearSid(c);
@@ -145,7 +145,7 @@ account.put('/me/password', async c => {
   await db.batch([
     db.q('UPDATE users SET pass=?,pass_temp=NULL WHERE id=?', await hashPass(body.password), user.id),
     db.q('DELETE FROM auth_steps WHERE user_id=?', user.id),
-    db.q('DELETE FROM push_subs WHERE user_id=? AND endpoint<>?', user.id, String(body.endpoint || '')), // Devices that were signed out must not get notifications either
+    db.q('DELETE FROM push_subs WHERE user_id=? AND endpoint<>?', user.id, ascii(body.endpoint)), // Devices that were signed out must not get notifications either
     db.q('DELETE FROM sessions WHERE user_id=? AND token_hash<>?', user.id, user.sid)]);
   await hub.dropOthers(user.id, user.sid);
   return c.json({ ok: true });
@@ -163,7 +163,7 @@ account.post('/push', async c => {
   if (extra.length) await db.batch(extra.map(x => db.q('DELETE FROM push_subs WHERE endpoint=?', x.endpoint)));
   return c.json({ ok: true });
 });
-account.post('/push/remove', async c => { await c.var.db.run('DELETE FROM push_subs WHERE endpoint=? AND user_id=?', String(c.var.body.endpoint), c.var.user.id); return c.json({ ok: true }); });
+account.post('/push/remove', async c => { await c.var.db.run('DELETE FROM push_subs WHERE endpoint=? AND user_id=?', ascii(c.var.body.endpoint), c.var.user.id); return c.json({ ok: true }); });
 account.post('/push/test', async c => {
   await limit(c, 'pt:' + c.var.user.id, 5, 6e4);
   push(c, [c.var.user.id], t => ({ title: t('Notifications are on'), body: t('This is how we’ll tell you about new messages and expenses'), url: '/me', tag: 'test' }));
