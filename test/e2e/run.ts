@@ -15,9 +15,9 @@ async function flow(n: string) {
       let log = ''; const p = spawn(process.execPath, ['--import', 'tsx', path.join(import.meta.dirname, n + '.ts'), String(base + i), out], { timeout: 90000, stdio: ['ignore', 'pipe', 'pipe', 'ipc'], env: { ...process.env, LC_ALL: 'C.UTF-8' } }); // Without a UTF-8 locale Chrome cannot save file names in Chinese
       p.on('message', async login => { await makeDb(b.db).run('UPDATE users SET admin=1 WHERE login=?', String(login)); p.send('ok'); }); // Site admins can only be set on the server, so flows that need one ask us to do it
       for (const s of [p.stdout!, p.stderr!]) s.on('data', d => { log += d; });
-      p.on('close', c => { console.log(`===== ${kind} ${n}: ${c === 0 ? 'passed' : 'failed'}\n${log}`); if (c) console.log(b.log().slice(-1500)); ok(c); });
+      p.on('close', c => { console.log(`===== ${kind} ${n}: ${c === 0 ? 'passed' : 'failed'}\n${log}`); if (c) console.log(b.log().slice(-1500)); if (c !== 0 && process.env.GITHUB_ACTIONS) console.log(`::error title=${kind} ${n}::${(c === null ? 'Took too long. ' : '') + log.trim().slice(-1500).replace(/%/g, '%25').replace(/\r?\n/g, '%0A')}`); ok(c); }); // On GitHub the reason shows on the page of the run, without opening the log
     });
-    if (code) bad.push(n);
+    if (code !== 0) bad.push(n); // null: stopped because it took too long
   } finally { await b.stop(); }
 }
 await Promise.all(Array.from({ length: Math.min(jobs, LIST.length) }, async () => { for (let n; n = todo.shift();) await flow(n).catch(e => { bad.push(n!); console.log(`===== ${kind} ${n} failed:\n${(e as Error).stack}`); }); }));
