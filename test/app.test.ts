@@ -4,6 +4,7 @@ import { addDays, dayOf, lastDay } from '../shared/keep.ts';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import { parseAmount, toBase, split, balances, handOver, households, settle } from '../shared/calc.ts';
+import { ROOT } from '../scripts/root.ts';
 import { webpSize } from '../worker/webp.ts';
 import type { Activity, Balance, Expense, ExpenseCore, ExpenseView, GroupData, GroupItem, Household, Join, Member, Message, Pin, Transfer } from '../shared/types.ts';
 import { start, type Call, type Res } from './backend.ts';
@@ -308,7 +309,7 @@ test('letters outside ASCII in a key or invitation code: says what is wrong inst
   await a.no(401, 'POST', '/login', { login: 'Ann', password: 'tabi-kaki-1' });
 });
 test('page files: every kind is sent with the right type', async () => {
-  const want: Record<string, RegExp> = { js: /javascript/, css: /text\/css/, webp: /^image\/webp/, png: /^image\/png/, svg: /^image\/svg/, pdf: /^application\/pdf/, wasm: /^application\/wasm/ }, all = fs.readdirSync('dist/assets');
+  const want: Record<string, RegExp> = { js: /javascript/, css: /text\/css/, webp: /^image\/webp/, png: /^image\/png/, svg: /^image\/svg/, pdf: /^application\/pdf/, wasm: /^application\/wasm/ }, all = fs.readdirSync(ROOT + '/dist/assets');
   for (const x of new Set(all.map(f => f.split('.').at(-1)!))) { assert.ok(want[x], 'no type written for: ' + x); assert.match((await fetch(`${B}/assets/${all.find(f => f.endsWith('.' + x))}`)).headers.get('content-type')!, want[x]!); }
 });
 test('pins and mentions: visible to everyone in the conversation, out of reach from others', async () => {
