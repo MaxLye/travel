@@ -99,10 +99,10 @@ export interface MeUser extends MoreUser { id: number; login: string; name: stri
 // ---------- Site admin ----------
 export interface AdminPerson { id: number; name: string; login: string; admin: boolean }
 export interface AdminPeople { people: AdminPerson[]; more: boolean; total: number }
-export interface TempPass { login: string; password: string; twofa: boolean } // The temporary password after a reset
+export interface TempPass { login: string; password: string; twofa: boolean; cleared: boolean } // The temporary password after a reset; cleared: two-step verification and passkeys were removed too
 export interface Settings { contact: string } // What a site admin can change on the website
 // Admin history: act → what else is stored. uid is the person affected, who is their name
-export interface Changes { pass: { uid: number }; contact: { was: string; is: string } }
+export interface Changes { pass: { uid: number; clear?: boolean }; contact: { was: string; is: string } }
 export type Change = { [K in keyof Changes]: { act: K } & Changes[K] }[keyof Changes];
 export interface AdminNote { id: number; user_id: number; name: string; at: number; data: Change; who?: string }
 export interface AdminLog { items: AdminNote[]; more: boolean }

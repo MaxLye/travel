@@ -24,13 +24,15 @@ admin.get('/admin/people', async c => {
     db.q<{ total: number }>(`SELECT count(*) total ${PEOPLE}`)]));
   return c.json({ people: list.slice(0, SIZE).map(p => ({ ...p, admin: !!p.admin })), more: list.length > SIZE, total: Number(n!.total) } satisfies AdminPeople);
 });
-// Forgotten password: replace it with a temporary one that is only visible in this response. The old one stops working right away and every device is signed out. Two-step verification and passkeys stay
+// Forgotten password: replace it with a temporary one that is only visible in this response. The old one stops working right away and every device is signed out
+// Two-step verification and passkeys stay, unless clear is true: for someone who lost their authenticator app and backup codes, or whose phone was stolen
 admin.post('/admin/people/:uid/password', async c => {
-  allow(c); const { db, user, hub } = c.var, uid = num(c, 'uid'); await slow(c);
+  allow(c); const { db, user, hub, body } = c.var, uid = num(c, 'uid'), clear = body.clear === true; await slow(c);
   const u = await db.get<{ login: string; admin: number }>(`SELECT login,admin ${PEOPLE} AND id=?`, uid); need(u, 404, 'Person not found'); need(!u.admin, 400, 'Site admins change their own password: My profile → Change password');
   await confirmPassword(c); const pass = tempPass(), hash = await hashPass(pass);
-  await db.batch([db.q('UPDATE users SET pass=?,pass_temp=? WHERE id=?', hash, tempEnd(), uid), ...['sessions', 'auth_steps', 'push_subs'].map(t => db.q(`DELETE FROM ${t} WHERE user_id=?`, uid)), note(db, user.id, { act: 'pass', uid })]);
-  await hub.dropOthers(uid, null); return c.json({ login: u.login, password: pass, twofa: !!await twofaOn(db, uid) } satisfies TempPass);
+  await db.batch([db.q('UPDATE users SET pass=?,pass_temp=? WHERE id=?', hash, tempEnd(), uid), ...['sessions', 'auth_steps', 'push_subs', ...(clear ? ['twofa', 'recovery_codes', 'passkeys'] : [])].map(t => db.q(`DELETE FROM ${t} WHERE user_id=?`, uid)), note(db, user.id, { act: 'pass', uid, ...(clear && { clear }) })]);
+  await hub.dropOthers(uid, null); if (clear) for (const k of ['mfa:', 'mfa-day:']) await hub.clearLimit(k + uid); // Or wrong codes from before would still block the two-step verification they set up next
+  return c.json({ login: u.login, password: pass, twofa: !!await twofaOn(db, uid), cleared: clear } satisfies TempPass);
 });
 admin.get('/admin/site', async c => { allow(c); return c.json(await readSettings(c.var.db)); });
 admin.put('/admin/site', async c => {

@@ -138,7 +138,7 @@ Profile pictures and live locations aren’t backed up.
 
 ## Forgotten passwords
 
-For someone else: a site admin opens “My profile → Site admin → People” and resets it. For the admin’s own account:
+For someone else: a site admin opens “My profile → Site admin → People” and resets it. If they’ve also lost their authenticator app and backup codes, or their phone was stolen, tick “Also turn off two-step verification and remove all passkeys” there. For the admin’s own account:
 
 ```bash
 docker compose exec app npm run reset-password -- your-username

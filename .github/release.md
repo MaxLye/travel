@@ -1,13 +1,11 @@
-## New in 1.1.1
+## New in 1.2.0
 
-Security: we attacked the whole app ourselves, and this version closes what we found. Nobody could read or change someone else's data, but updating is recommended if your site is open to the internet.
+- Someone lost their authenticator app and backup codes, or had their phone stolen? When a site admin resets their password under "Site admin → People", they can now also turn off two-step verification and remove all passkeys. It is never chosen by itself, the admin enters their own password first, and the change log says it was done. Before this, it needed a command on the server.
+- On Cloudflare, the site stays up when Cloudflare's own request counter doesn't answer.
 
-- Guessing passwords and two-step codes is limited more strictly, and on Cloudflare the count no longer starts over after a few quiet seconds.
-- One address can no longer flood the server with requests, or get around the daily upload limit by signing up again and again.
-- Odd data that no browser sends is refused properly instead of causing a server error.
-- Searching for a long name under "Site admin" works on Cloudflare.
+Updating needs no extra steps: load the new image and run `docker compose up -d`. On Cloudflare, run `npm run deploy` as usual.
 
-Updating needs no extra steps: load the new image and run `docker compose up -d`. On Cloudflare, run `npm run deploy` as usual. If you build on this project with your own `wrangler.jsonc`, copy the `ratelimits` line into it.
+Coming from 1.1.0 or older? 1.1.1 was a security update, so updating is recommended if your site is open to the internet. If you build on this project with your own `wrangler.jsonc`, copy the `ratelimits` line into it.
 
 ## Install
 
