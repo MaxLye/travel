@@ -138,7 +138,7 @@ docker compose start app
 
 ## 忘記密碼
 
-別人忘記：站長到「我的資料 → 站長設定 → 用戶」幫對方重設。站長自己忘記：
+別人忘記：站長到「我的資料 → 站長設定 → 用戶」幫對方重設。對方的驗證器和備用碼也都不見，或手機被偷時，在那裡勾選「同時關掉兩步驗證，並移除所有 passkey」。站長自己忘記：
 
 ```bash
 docker compose exec app npm run reset-password -- 你的帳號
