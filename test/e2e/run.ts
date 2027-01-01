@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { makeDb } from '../../worker/util.ts';
 import { start } from '../backend.ts';
-const [, , kind, out] = process.argv, confs = (process.env.DB_CONFIGS || '').split(' '), ALL = ['main', 'split-photo', 'theme', 'security', 'convert', 'dialog', 'lang', 'drop', 'offline', 'sync', 'alias', 'reply', 'pin', 'album', 'close', 'people', 'map', 'spots', 'using', 'avatar', 'dms', 'circles', 'admin', 'guide', 'touch', 'trip', 'lock', 'repay', 'photos', 'reset', 'push'], LIST = process.env.ONLY ? process.env.ONLY.split(',') : ALL, base = kind === 'd1' ? 3900 : 3920;
+const [, , kind, out] = process.argv, confs = (process.env.DB_CONFIGS || '').split(' '), ALL = ['main', 'split-photo', 'theme', 'security', 'convert', 'dialog', 'lang', 'drop', 'offline', 'sync', 'alias', 'reply', 'pin', 'album', 'close', 'people', 'map', 'spots', 'using', 'avatar', 'dms', 'circles', 'admin', 'guide', 'touch', 'trip', 'lock', 'repay', 'photos', 'reset', 'push', 'sheet'], LIST = process.env.ONLY ? process.env.ONLY.split(',') : ALL, base = kind === 'd1' ? 3900 : 3920;
 fs.mkdirSync(out, { recursive: true });
 const jobs = Number(process.env.JOBS) || Math.max(2, os.availableParallelism() - 2), todo = [...LIST], bad: string[] = [], t0 = Date.now();
 async function flow(n: string) {

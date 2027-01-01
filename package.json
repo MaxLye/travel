@@ -29,7 +29,7 @@
     "test:extension": "node --import tsx --test --test-force-exit --test-reporter=spec test/extension/test.ts && test/with-mysql.sh 'DB_CONFIG=$(mkdb ext_test) BACKEND=mysql node --import tsx --test --test-force-exit --test-reporter=spec test/extension/test.ts'",
     "test:e2e": "npm run test:e2e:d1 && npm run test:e2e:mysql",
     "test:e2e:d1": "node --import tsx test/e2e/run.ts d1 test-results",
-    "test:e2e:mysql": "test/with-mysql.sh 'DB_CONFIGS=$(for i in $(seq 31); do mkdb e2e_$i; done | xargs) node --import tsx test/e2e/run.ts mysql test-results'",
+    "test:e2e:mysql": "test/with-mysql.sh 'DB_CONFIGS=$(for i in $(seq 32); do mkdb e2e_$i; done | xargs) node --import tsx test/e2e/run.ts mysql test-results'",
     "deploy": "npm run build && node --env-file-if-exists=.env --import tsx scripts/deploy.ts",
     "cf": "node --env-file-if-exists=.env --import tsx scripts/cf-run.ts",
     "cf:check": "node --env-file-if-exists=.env --import tsx scripts/cf-check.ts",
